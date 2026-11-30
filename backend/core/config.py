@@ -1,7 +1,9 @@
 """Application Configuration Module."""
+import hashlib
+import secrets
 from pathlib import Path
-from typing import Union, List, Optional
-from pydantic import field_validator
+from typing import Any, Dict, List, Optional, Union
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings
 
 # Base Directories
@@ -13,23 +15,88 @@ DEFAULT_DB_PATH = DATABASE_DIR / "vce.db"
 DIST_DIR = ROOT_DIR / "frontend" / "dist"
 FRONTEND_DIR = DIST_DIR if DIST_DIR.exists() else (ROOT_DIR / "frontend")
 
+# SHA-256 fingerprints of previously exposed default credentials (never store plaintext)
+_LEGACY_SECRET_HASHES = frozenset({
+    "9d4e8d284a3a311d8194709d0747d7bb79933831301553e54b509cd792e970f7",
+})
+_LEGACY_OPERATOR_PASS_HASHES = frozenset({
+    "10361602e595e39f5a1bf6b29c3d897c0ef389fce92e6f3ecd321271a06b34a5",
+})
+
+
 class Settings(BaseSettings):
     APP_NAME: str = "VCE Pali — e-Gram Seva & Financial Ledger"
     APP_ENV: str = "development"
     DEBUG: bool = True
     HOST: str = "127.0.0.1"
     PORT: int = 8000
-    SECRET_KEY: str = "y8t79YBtdO3lnInztvHnSqGPBBG8PGuSBStYReZ14GPsAASEJeyT6a7zseaqQOQK"
+    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
+    DB_BACKEND: str = "auto"  # auto | mongodb | postgres | sqlite
     DB_PATH: str = str(DEFAULT_DB_PATH)
     DATABASE_URL: Optional[str] = None
+    MONGODB_URI: Optional[str] = None
+    MONGODB_DB_NAME: str = "vce"
+    MONGODB_MAX_POOL_SIZE: int = 10
+    REQUIRE_AUTH: bool = True
     CORS_ORIGINS: Union[str, List[str]] = ["*"]
     TIMEZONE: str = "Asia/Kolkata"
     CURRENCY_SYMBOL: str = "₹"
     DEFAULT_OPERATOR_ID: str = "akrajput2005"
-    DEFAULT_OPERATOR_PASS: str = "Akshay@05"
+    DEFAULT_OPERATOR_PASS: str = ""
     BACKEND_URL: str = "https://vce-pali-backend.onrender.com"
     FRONTEND_URL: str = "https://vce-xi.vercel.app"
     SERVE_FRONTEND: bool = False
+
+    def security_audit(self) -> Dict[str, Any]:
+        """Evaluates production security readiness without exposing secret values."""
+        blockers: List[str] = []
+        warnings: List[str] = []
+
+        secret = self.SECRET_KEY or ""
+        secret_hash = hashlib.sha256(secret.encode("utf-8")).hexdigest()
+        if secret_hash in _LEGACY_SECRET_HASHES or "replace_with" in secret.lower():
+            blockers.append("SECRET_KEY matches a previously exposed or placeholder value; rotate before cutover.")
+        elif len(secret) < 32:
+            blockers.append("SECRET_KEY is shorter than 32 characters; generate at least a 256-bit key.")
+
+        op_pass = self.DEFAULT_OPERATOR_PASS or ""
+        if op_pass:
+            op_hash = hashlib.sha256(op_pass.encode("utf-8")).hexdigest()
+            if op_hash in _LEGACY_OPERATOR_PASS_HASHES:
+                blockers.append("DEFAULT_OPERATOR_PASS matches the legacy exposed password; rotate before cutover.")
+            elif len(op_pass) < 12:
+                warnings.append("DEFAULT_OPERATOR_PASS should be at least 12 characters in production.")
+
+        if not self.REQUIRE_AUTH:
+            blockers.append("REQUIRE_AUTH must be True in production.")
+
+        if self.MONGODB_MAX_POOL_SIZE > 15:
+            warnings.append(
+                f"MONGODB_MAX_POOL_SIZE={self.MONGODB_MAX_POOL_SIZE} exceeds Atlas M0 recommended cap (<= 10)."
+            )
+
+        if self.APP_ENV.lower() == "production" and self.CORS_ORIGINS == ["*"]:
+            warnings.append("CORS_ORIGINS is wildcard '*'; consider restricting to FRONTEND_URL.")
+
+        return {"ok": len(blockers) == 0, "blockers": blockers, "warnings": warnings}
+
+    @property
+    def active_db_backend(self) -> str:
+        """Resolves the active database backend ('mongodb', 'postgres', or 'sqlite')."""
+        mode = (self.DB_BACKEND or "auto").strip().lower()
+        if mode in ("mongodb", "postgres", "sqlite"):
+            return mode
+        if self.MONGODB_URI and (
+            self.MONGODB_URI.startswith("mongodb://")
+            or self.MONGODB_URI.startswith("mongodb+srv://")
+        ):
+            return "mongodb"
+        if self.DATABASE_URL and (
+            self.DATABASE_URL.startswith("postgresql://")
+            or self.DATABASE_URL.startswith("postgres://")
+        ):
+            return "postgres"
+        return "sqlite"
 
 
 

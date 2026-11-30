@@ -103,3 +103,12 @@ def get_current_user(credentials: Optional[HTTPAuthorizationCredentials] = Secur
         )
     return decode_access_token(credentials.credentials)
 
+
+def require_authenticated_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(security_bearer),
+) -> Dict[str, Any]:
+    """Router-level auth guard controlled by settings.REQUIRE_AUTH (enabled in production)."""
+    if not settings.REQUIRE_AUTH:
+        return {"sub": settings.DEFAULT_OPERATOR_ID, "uid": 0, "role": "VCE Operator"}
+    return get_current_user(credentials)
+

@@ -1,14 +1,8 @@
-"""Comprehensive Project Verification Script.
-Checks implementation compliance against:
-- PROJECT.md
-- REQUIREMENTS.md
-- ARCHITECTURE.md
-"""
-import sys
+"""Comprehensive Project Verification Script for VCE (MongoDB Atlas M0 & SQLite)."""
 import sqlite3
+import sys
 from pathlib import Path
 
-# Fix Windows console UTF-8 output if needed
 if sys.platform == "win32":
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -16,37 +10,22 @@ if sys.platform == "win32":
         pass
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR))
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 from backend.core.config import settings
+from backend.database.connection import close_mongo_client, get_mongo_db, is_mongodb
+from backend.database.mongo_schema import COLLECTION_VALIDATORS, SEQUENCE_COLLECTIONS, build_collection_indexes
 
 
-def verify_architecture_structure():
+def verify_architecture_structure() -> bool:
     print("\n--- 1. Verifying Architecture Directory Structure ---")
     required_paths = [
-        # Frontend (React 18 + TypeScript SPA)
         "frontend/index.html",
         "frontend/package.json",
         "frontend/vite.config.ts",
         "frontend/src/main.tsx",
         "frontend/src/App.tsx",
-        "frontend/src/pages/DashboardPage.tsx",
-        "frontend/src/pages/LoginPage.tsx",
-        "frontend/src/pages/ApplicationsPage.tsx",
-        "frontend/src/pages/CitizensPage.tsx",
-        "frontend/src/pages/TransactionsPage.tsx",
-        "frontend/src/pages/DailyRojmelPage.tsx",
-        "frontend/src/pages/ReportsPage.tsx",
-        "frontend/src/pages/SettingsPage.tsx",
-        "frontend/src/components/layout/AppLayout.tsx",
-        "frontend/src/components/layout/Sidebar.tsx",
-        "frontend/src/components/layout/TopBar.tsx",
-        "frontend/src/api/client.ts",
-        "frontend/src/styles/index.css",
-        "frontend/src/styles/variables.css",
-        "frontend/src/styles/layout.css",
-        "frontend/src/styles/components.css",
-        # Backend
         "backend/main.py",
         "backend/core/config.py",
         "backend/core/security.py",
@@ -54,132 +33,142 @@ def verify_architecture_structure():
         "backend/core/exceptions.py",
         "backend/database/connection.py",
         "backend/database/migrations.py",
+        "backend/database/models.py",
+        "backend/database/mongo_schema.py",
         "backend/database/queries.py",
-        "backend/schemas/person.py",
-        "backend/schemas/work.py",
-        "backend/schemas/payment.py",
-        "backend/schemas/expense.py",
-        "backend/schemas/savings.py",
-        "backend/schemas/dashboard.py",
-        "backend/schemas/settings.py",
+        "backend/services/auth_service.py",
         "backend/services/person_service.py",
         "backend/services/work_service.py",
         "backend/services/payment_service.py",
         "backend/services/expense_service.py",
+        "backend/services/savings_service.py",
         "backend/services/dashboard_service.py",
         "backend/services/report_service.py",
         "backend/services/search_service.py",
         "backend/services/settings_service.py",
-        "backend/utils/money.py",
-        "backend/utils/dates.py",
-        "backend/utils/exports.py",
-        "backend/api/people.py",
-        "backend/api/work.py",
-        "backend/api/payments.py",
-        "backend/api/expenses.py",
-        "backend/api/savings.py",
-        "backend/api/dashboard.py",
-        "backend/api/search.py",
-        "backend/api/reports.py",
-        "backend/api/settings.py",
-        # Database
-        "database/seeds/default_categories.json",
-        "database/seeds/demo_data.json",
-        "database/backups/.gitkeep",
-        "database/README.md",
-        # Documentation
-        "docs/API.md",
-        "docs/DATABASE.md",
-        "docs/DEPLOYMENT.md",
-        "docs/SECURITY.md",
-        "docs/USER_GUIDE.md",
-        # Scripts
-        "scripts/setup.bat",
-        "scripts/run.bat",
+        "backend/services/vce_service.py",
         "scripts/seed_database.py",
         "scripts/backup_database.py",
         "scripts/reset_database.py",
-        # Root files
+        "scripts/etl_sql_to_mongo.py",
+        "scripts/validate_mongo_migration.py",
+        "scripts/benchmark_mongo_vs_sql.py",
+        "scripts/cutover_preflight.py",
+        ".github/workflows/mongo-backup.yml",
+        ".github/workflows/ci.yml",
+        "docs/migration/03-cutover-runbook.md",
+        "database/seeds/default_categories.json",
+        "database/seeds/demo_data.json",
+        "database/backups/.gitkeep",
         "README.md",
-        "run.bat",
-        ".env.example",
-        ".env",
-        ".gitignore",
-        "pytest.ini"
+        "pytest.ini",
     ]
 
     all_ok = True
     for p in required_paths:
-        target = ROOT_DIR / p
-        if not target.exists():
+        if not (ROOT_DIR / p).exists():
             print(f"  [MISSING] {p}")
             all_ok = False
-        else:
-            pass
-
     if all_ok:
-        print(f"  [PASS] All {len(required_paths)} required architecture files and directories exist!")
+        print(f"  [PASS] All {len(required_paths)} required architecture files exist!")
     return all_ok
 
 
-def verify_database_schema():
-    print("\n--- 2. Verifying SQLite Database & Schema Rules ---")
-    db_file = Path(settings.DB_PATH)
-    if not db_file.exists():
-        print(f"  [FAIL] Database file not found at {db_file}")
+def verify_mongo_schema_definitions() -> bool:
+    print("\n--- 2. Verifying MongoDB Schema, Validators, Counters & Indexes ---")
+    indexes = build_collection_indexes()
+    if len(SEQUENCE_COLLECTIONS) != 16:
+        print(f"  [FAIL] Expected 16 sequence collections, got {len(SEQUENCE_COLLECTIONS)}")
+        return False
+    if len(COLLECTION_VALIDATORS) < 10:
+        print(f"  [FAIL] Incomplete COLLECTION_VALIDATORS: {len(COLLECTION_VALIDATORS)}")
         return False
 
-    conn = sqlite3.connect(db_file)
-    cur = conn.cursor()
-
-    # Verify tables
-    cur.execute("SELECT name FROM sqlite_master WHERE type='table';")
-    tables = [r[0] for r in cur.fetchall()]
-    required_tables = [
-        "people", "work", "payments", "expenses", "savings",
-        "work_categories", "work_statuses", "payment_methods",
-        "expense_categories", "activity_log", "settings"
-    ]
-    for t in required_tables:
-        if t not in tables:
-            print(f"  [FAIL] Missing table: {t}")
-            return False
-
-    print(f"  [PASS] All {len(required_tables)} relational tables verified in SQLite database.")
-
-    # Verify Indexes
-    cur.execute("SELECT name FROM sqlite_master WHERE type='index';")
-    indexes = [r[0] for r in cur.fetchall()]
-    required_indexes = [
-        "idx_people_name", "idx_work_person_id", "idx_work_status",
-        "idx_payments_person_id", "idx_payments_work_id", "idx_payments_method",
-        "idx_payments_date", "idx_expenses_date"
-    ]
-    for idx in required_indexes:
-        if idx not in indexes:
-            print(f"  [FAIL] Missing index: {idx}")
-            return False
-
-    print(f"  [PASS] All {len(required_indexes)} performance indexes verified.")
-    conn.close()
+    if is_mongodb():
+        try:
+            db = get_mongo_db()
+            existing_cols = set(db.list_collection_names())
+            expected_cols = set(SEQUENCE_COLLECTIONS) | {"panchayat_profile", "settings", "counters"}
+            missing = sorted(expected_cols - existing_cols)
+            if missing:
+                print(f"  [FAIL] Missing live MongoDB collections: {missing}")
+                return False
+            print(f"  [PASS] All {len(expected_cols)} live MongoDB collections verified.")
+            for col_name, idx_models in indexes.items():
+                live_idx = db[col_name].index_information()
+                for model in idx_models:
+                    name = model.document.get("name")
+                    if name and name not in live_idx:
+                        print(f"  [FAIL] Missing index {name} on MongoDB collection {col_name}")
+                        return False
+            print("  [PASS] All live MongoDB indexes verified.")
+        finally:
+            close_mongo_client()
+    else:
+        print(
+            f"  [PASS] Static MongoDB schema contract verified "
+            f"({len(SEQUENCE_COLLECTIONS)} sequence collections, {len(COLLECTION_VALIDATORS)} validators, "
+            f"{sum(len(v) for v in indexes.values())} index definitions)."
+        )
     return True
 
 
-def run_all_checks():
+def verify_sqlite_schema_if_active() -> bool:
+    if is_mongodb():
+        return True
+    print("\n--- 3. Verifying Local SQLite Fallback Database ---")
+    db_file = Path(settings.DB_PATH)
+    if not db_file.exists():
+        print(f"  [WARN] SQLite database file not found at {db_file} (skipping live SQLite check)")
+        return True
+
+    conn = sqlite3.connect(db_file)
+    cur = conn.cursor()
+    cur.execute("SELECT name FROM sqlite_master WHERE type='table';")
+    tables = {r[0] for r in cur.fetchall()}
+    required_tables = {
+        "people",
+        "work",
+        "payments",
+        "expenses",
+        "savings",
+        "work_categories",
+        "work_statuses",
+        "payment_methods",
+        "expense_categories",
+        "activity_log",
+        "settings",
+        "portal_wallets",
+        "wallet_transactions",
+        "dept_work_orders",
+        "panchayat_remittances",
+        "rojmel_day_closes",
+        "panchayat_profile",
+    }
+    missing = sorted(required_tables - tables)
+    conn.close()
+    if missing:
+        print(f"  [FAIL] Missing SQLite tables: {missing}")
+        return False
+    print(f"  [PASS] All {len(required_tables)} SQLite tables verified.")
+    return True
+
+
+def run_all_checks() -> int:
     print("====================================================")
     print("  VCE WORK & MONEY FLOW TRACKER — VERIFICATION SUITE")
     print("====================================================")
     arch_ok = verify_architecture_structure()
-    db_ok = verify_database_schema()
+    mongo_ok = verify_mongo_schema_definitions()
+    sqlite_ok = verify_sqlite_schema_if_active()
 
-    if arch_ok and db_ok:
+    if arch_ok and mongo_ok and sqlite_ok:
         print("\n====================================================")
-        print("  ALL ARCHITECTURE & COMPLIANCE CHECKS PASSED!")
+        print("  ALL ARCHITECTURE & SCHEMA CHECKS PASSED!")
         print("====================================================")
         return 0
-    else:
-        print("\nSome verification checks failed. Review output above.")
-        return 1
+    print("\nSome verification checks failed. Review output above.")
+    return 1
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ services:
       - key: DEBUG
         value: "false"
       - key: SECRET_KEY
-        value: "y8t79YBtdO3lnInztvHnSqGPBBG8PGuSBStYReZ14GPsAASEJeyT6a7zseaqQOQK"
+        sync: false
       - key: BACKEND_URL
         value: "https://vce-pali-backend.onrender.com"
 
@@ -40,8 +40,18 @@ services:
         value: "https://vce-xi.vercel.app"
       - key: SERVE_FRONTEND
         value: "false"
+      - key: REQUIRE_AUTH
+        value: "true"
+      - key: DB_BACKEND
+        value: "auto"
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: "vce"
+      - key: MONGODB_MAX_POOL_SIZE
+        value: "10"
       - key: DATABASE_URL
-        value: "postgresql://postgres.nvoikqwbtwtvybjsssss:Akshay%40161005@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+        sync: false
 
 
     # --------------------------------------------------------------------------

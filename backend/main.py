@@ -1,12 +1,14 @@
 """Main FastAPI application entry point for VCE Work & Money Flow Tracker."""
 from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from backend.core.config import settings, FRONTEND_DIR
+from backend.core.security import require_authenticated_user
+from backend.database.connection import close_mongo_client, ping_database
 from backend.database.migrations import init_db
 from backend.api import (
     auth,
@@ -25,9 +27,10 @@ from backend.api import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Run DB migrations on startup
-    init_db(settings.DB_PATH)
+    # Run DB migrations/indexes on startup
+    init_db(None if settings.active_db_backend != "sqlite" else settings.DB_PATH)
     yield
+    close_mongo_client()
 
 
 is_prod = (settings.APP_ENV == "production" and not settings.DEBUG)
@@ -55,29 +58,32 @@ app.add_middleware(
 
 # Mount API Routers
 api_prefix = "/api"
+auth_deps = [Depends(require_authenticated_user)]
 app.include_router(auth.router, prefix=api_prefix)
-app.include_router(people.router, prefix=api_prefix)
-app.include_router(work.router, prefix=api_prefix)
-app.include_router(payments.router, prefix=api_prefix)
-app.include_router(expenses.router, prefix=api_prefix)
-app.include_router(savings.router, prefix=api_prefix)
-app.include_router(dashboard.router, prefix=api_prefix)
-app.include_router(search.router, prefix=api_prefix)
-app.include_router(reports.router, prefix=api_prefix)
-app.include_router(app_settings.router, prefix=api_prefix)
-app.include_router(vce.router, prefix=api_prefix)
+app.include_router(people.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(work.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(payments.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(expenses.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(savings.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(dashboard.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(search.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(reports.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(app_settings.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(vce.router, prefix=api_prefix, dependencies=auth_deps)
 
 
 # Health Check (Used by Render blueprint and frontend connectivity tester)
 @app.get("/api/health", tags=["Health"])
 def health_check():
-    db_type = "postgresql" if (settings.DATABASE_URL and (settings.DATABASE_URL.startswith("postgresql://") or settings.DATABASE_URL.startswith("postgres://"))) else "sqlite"
+    db_status = ping_database()
     return {
         "status": "ok",
         "app": settings.APP_NAME,
         "version": "2.0.0",
         "env": settings.APP_ENV,
-        "database": db_type
+        "database": db_status["backend"],
+        "db_connected": db_status["connected"],
+        "db_latency_ms": db_status["latency_ms"],
     }
 
 

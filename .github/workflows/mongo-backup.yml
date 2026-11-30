@@ -1,0 +1,62 @@
+name: Daily MongoDB Atlas M0 Backup
+
+on:
+  schedule:
+    # 20:30 UTC daily = 02:00 IST (off-hours)
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mongodump-backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install MongoDB Database Tools
+        run: |
+          wget -q https://fastdl.mongodb.org/tools/db/mongodb-database-tools-ubuntu2204-x86_64-100.10.0.tgz
+          tar -xzf mongodb-database-tools-ubuntu2204-x86_64-100.10.0.tgz
+          sudo cp mongodb-database-tools-ubuntu2204-x86_64-100.10.0/bin/* /usr/local/bin/
+          rm -rf mongodb-database-tools-ubuntu2204-x86_64-100.10.0*
+          mongodump --version
+
+      - name: Run mongodump --gzip backup
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DB_NAME: ${{ vars.MONGODB_DB_NAME || 'vce' }}
+        run: |
+          if [ -z "$MONGODB_URI" ]; then
+            echo "ERROR: Repository secret MONGODB_URI is not configured." >&2
+            exit 1
+          fi
+          mkdir -p database/backups
+          TS=$(date -u +%Y-%m-%d_%H-%M-%S)
+          OUT="database/backups/vce_${TS}.gz"
+          mongodump --uri="$MONGODB_URI" --db="$MONGODB_DB_NAME" --archive="$OUT" --gzip
+          gzip -t "$OUT"
+          ls -lh "$OUT"
+          echo "BACKUP_FILE=$OUT" >> "$GITHUB_ENV"
+
+      - name: Encrypt backup archive if BACKUP_PASSPHRASE is set
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -n "$BACKUP_PASSPHRASE" ]; then
+            gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" "$BACKUP_FILE"
+            rm -f "$BACKUP_FILE"
+            echo "UPLOAD_FILE=${BACKUP_FILE}.gpg" >> "$GITHUB_ENV"
+          else
+            echo "UPLOAD_FILE=$BACKUP_FILE" >> "$GITHUB_ENV"
+          fi
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vce-mongo-backup-${{ github.run_number }}
+          path: ${{ env.UPLOAD_FILE }}
+          retention-days: 30
+          if-no-files-found: error

@@ -1,12 +1,95 @@
-"""Database Connection and Transaction Manager supporting both Supabase PostgreSQL and SQLite."""
+"""Database Connection and Transaction Manager supporting MongoDB Atlas, PostgreSQL, and SQLite."""
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
-from typing import Generator, Any, Optional, Dict, List
+from typing import Any, Dict, Generator, List, Optional
 from backend.core.config import settings
 
 _pg_pool = None
 _pool_lock = threading.Lock()
+
+_mongo_client = None
+_mongo_lock = threading.Lock()
+
+
+def is_mongodb() -> bool:
+    """Returns True when MongoDB is the active configured database backend."""
+    return settings.active_db_backend == "mongodb"
+
+
+def is_postgres() -> bool:
+    """Returns True when PostgreSQL is the active configured database backend."""
+    return settings.active_db_backend == "postgres"
+
+
+def get_mongo_client():
+    """Returns a singleton PyMongo MongoClient tuned for Atlas M0 resource limits."""
+    global _mongo_client
+    if _mongo_client is None:
+        with _mongo_lock:
+            if _mongo_client is None:
+                if not settings.MONGODB_URI:
+                    raise RuntimeError("MONGODB_URI must be set when using the MongoDB backend.")
+                from pymongo import MongoClient
+
+                _mongo_client = MongoClient(
+                    settings.MONGODB_URI,
+                    maxPoolSize=settings.MONGODB_MAX_POOL_SIZE,
+                    minPoolSize=1,
+                    maxIdleTimeMS=60_000,
+                    serverSelectionTimeoutMS=5_000,
+                    connectTimeoutMS=5_000,
+                    socketTimeoutMS=20_000,
+                    retryWrites=True,
+                    retryReads=True,
+                    tz_aware=True,
+                )
+    return _mongo_client
+
+
+def get_mongo_db(db_name: Optional[str] = None):
+    """Returns the configured PyMongo Database handle."""
+    client = get_mongo_client()
+    return client[db_name or settings.MONGODB_DB_NAME]
+
+
+def close_mongo_client() -> None:
+    """Closes the singleton MongoClient cleanly on application shutdown."""
+    global _mongo_client
+    with _mongo_lock:
+        if _mongo_client is not None:
+            try:
+                _mongo_client.close()
+            finally:
+                _mongo_client = None
+
+
+@contextmanager
+def mongo_transaction(session: Optional[Any] = None) -> Generator[Any, None, None]:
+    """Provides an ACID replica-set transaction session, reusing an outer session if given."""
+    if session is not None:
+        yield session
+        return
+
+    client = get_mongo_client()
+    with client.start_session() as new_session:
+        with new_session.start_transaction():
+            yield new_session
+
+
+def ping_database(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Verifies active database connectivity and returns backend type plus ping latency."""
+    backend = settings.active_db_backend
+    start = time.perf_counter()
+    if backend == "mongodb":
+        db = get_mongo_db()
+        db.command("ping")
+    else:
+        with get_db(db_path) as conn:
+            conn.execute("SELECT 1").fetchone()
+    latency_ms = round((time.perf_counter() - start) * 1000, 2)
+    return {"backend": backend, "connected": True, "latency_ms": latency_ms}
 
 
 def get_pg_pool():

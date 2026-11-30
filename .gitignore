@@ -25,6 +25,7 @@ database/vce.db
 database/*.db-wal
 database/*.db-shm
 database/backups/*.db
+database/backups/*.gz
 !database/backups/.gitkeep
 
 # Environment secrets
