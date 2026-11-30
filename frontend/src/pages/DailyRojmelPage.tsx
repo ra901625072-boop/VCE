@@ -1,23 +1,36 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { vceApi, formatINR, formatDate, getTodayDateStr, rupeesToPaise } from '../api/client';
+import {
+  Landmark,
+  Lock,
+  Printer,
+  AlertCircle,
+  CheckCircle2,
+  ArrowDownLeft,
+  ArrowUpRight,
+} from 'lucide-react';
+import { vceApi, formatINR, getTodayDateStr, rupeesToPaise } from '../api/client';
 import { RojmelData } from '../types';
 import { useToast } from '../context/ToastContext';
 import { RojmelSkeleton } from '../components/common/PageSkeletons';
+import { StatCard } from '../components/common/StatCard';
+import { Modal } from '../components/common/Modal';
+import { Button } from '../components/common/Button';
+import { Badge } from '../components/common/Badge';
+import { Tabs } from '../components/common/Tabs';
+import { EmptyState } from '../components/common/EmptyState';
+import { ErrorState } from '../components/common/ErrorState';
 
 export const DailyRojmelPage: React.FC = () => {
   const [targetDate, setTargetDate] = useState<string>(getTodayDateStr());
   const [mobileTab, setMobileTab] = useState<'aavak' | 'javak'>('aavak');
 
-  // Modals
   const [isDayCloseOpen, setIsDayCloseOpen] = useState(false);
   const [isRemitOpen, setIsRemitOpen] = useState(false);
 
-  // Day Close Form
   const [closingCashInput, setClosingCashInput] = useState('');
   const [closeNotes, setCloseNotes] = useState('');
 
-  // Remittance Form
   const [remitAmount, setRemitAmount] = useState('');
   const [remitMode, setRemitMode] = useState('UPI');
   const [remitRef, setRemitRef] = useState('');
@@ -25,7 +38,7 @@ export const DailyRojmelPage: React.FC = () => {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const { data: rojmel, isLoading } = useQuery<RojmelData>({
+  const { data: rojmel, isLoading, isError, error, refetch } = useQuery<RojmelData>({
     queryKey: ['rojmel', targetDate],
     queryFn: () => vceApi.getRojmel(targetDate),
     placeholderData: (previousData) => previousData,
@@ -38,7 +51,7 @@ export const DailyRojmelPage: React.FC = () => {
 
   const closeDayMutation = useMutation({
     mutationFn: async () => {
-      if (!closingCashInput) throw new Error('Closing cash amount is required');
+      if (!closingCashInput) throw new Error('Closing cash amount is required.');
       return vceApi.closeDay({
         target_date: targetDate,
         closing_drawer_cash: rupeesToPaise(closingCashInput),
@@ -46,18 +59,16 @@ export const DailyRojmelPage: React.FC = () => {
       });
     },
     onSuccess: () => {
-      toast.success('Rojmel Daybook successfully closed and reconciled!');
+      toast.success('Rojmel Daybook closed and reconciled.');
       queryClient.invalidateQueries({ queryKey: ['rojmel', targetDate] });
       setIsDayCloseOpen(false);
     },
-    onError: (err: any) => {
-      toast.error(err.message || 'Failed to close day');
-    },
+    onError: (err: any) => toast.error(err.message || 'Failed to close day'),
   });
 
   const createRemitMutation = useMutation({
     mutationFn: async () => {
-      if (!remitAmount) throw new Error('Remittance amount is required');
+      if (!remitAmount) throw new Error('Remittance amount is required.');
       return vceApi.createRemittance({
         amount: rupeesToPaise(remitAmount),
         payment_mode: remitMode,
@@ -66,15 +77,13 @@ export const DailyRojmelPage: React.FC = () => {
       });
     },
     onSuccess: () => {
-      toast.success('Remittance recorded successfully!');
+      toast.success('Remittance recorded successfully.');
       queryClient.invalidateQueries({ queryKey: ['rojmel', targetDate] });
       setIsRemitOpen(false);
       setRemitAmount('');
       setRemitRef('');
     },
-    onError: (err: any) => {
-      toast.error(err.message || 'Failed to record remittance');
-    },
+    onError: (err: any) => toast.error(err.message || 'Failed to record remittance'),
   });
 
   const r = (rojmel as any) || {};
@@ -91,527 +100,556 @@ export const DailyRojmelPage: React.FC = () => {
   const closingBankBalance = r.closing_bank_balance ?? r.closing_bank ?? 0;
   const isDayClosed = Boolean(r.is_day_closed || r.day_close_info?.is_locked);
 
-  const aavakList = (r.aavak_entries && r.aavak_entries.length > 0)
-    ? r.aavak_entries
-    : (r.entries && r.entries.length > 0)
-    ? r.entries.filter((e: any) => e.type === 'aavak')
-    : (r.inflows || []);
+  const aavakList =
+    r.aavak_entries && r.aavak_entries.length > 0
+      ? r.aavak_entries
+      : r.entries && r.entries.length > 0
+      ? r.entries.filter((e: any) => e.type === 'aavak')
+      : r.inflows || [];
 
-  const javakList = (r.javak_entries && r.javak_entries.length > 0)
-    ? r.javak_entries
-    : (r.entries && r.entries.length > 0)
-    ? r.entries.filter((e: any) => e.type === 'javak')
-    : (r.outflows || []);
+  const javakList =
+    r.javak_entries && r.javak_entries.length > 0
+      ? r.javak_entries
+      : r.entries && r.entries.length > 0
+      ? r.entries.filter((e: any) => e.type === 'javak')
+      : r.outflows || [];
 
   const isDeficit = closingDrawerCash < 0;
 
-  const handlePrint = () => {
-    window.print();
-  };
+  const formatEntryTime = (item: any) =>
+    item.time ||
+    (item.created_at
+      ? new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+      : '—');
 
   return (
     <>
-      {/* Top Controls Toolbar: Date Picker & Rojmel Actions */}
       <div
         style={{
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '0.75rem',
-          marginBottom: '1.25rem',
+          gap: '12px',
+          marginBottom: '20px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Select Date:</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <label htmlFor="rojmel-date-picker" style={{ fontSize: 'var(--text-small)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            Select Date:
+          </label>
           <input
             type="date"
             id="rojmel-date-picker"
             className="form-control font-tabular"
             value={targetDate}
             onChange={(e) => setTargetDate(e.target.value)}
-            style={{ width: '135px', padding: '0.35rem 0.55rem', fontSize: '0.825rem', fontWeight: 600 }}
+            style={{ width: '150px', fontWeight: 600 }}
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button
-            className="btn btn-outline btn-sm"
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <Button
             id="btn-open-remit-modal"
+            variant="secondary"
+            size="sm"
+            icon={<Landmark size={14} />}
             onClick={() => setIsRemitOpen(true)}
-            type="button"
-            style={{ fontWeight: 600, color: 'var(--accent)', whiteSpace: 'nowrap', padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
+            style={{ color: 'var(--accent-text)' }}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-            </svg>
-            <span>Remit GP</span>
-          </button>
+            Remit GP
+          </Button>
 
           {!isDayClosed ? (
-            <button
-              className="btn btn-primary btn-sm"
+            <Button
               id="btn-open-day-close"
+              variant="primary"
+              size="sm"
+              icon={<Lock size={14} />}
               onClick={() => {
                 setClosingCashInput(((closingDrawerCash || 0) / 100).toFixed(2));
                 setIsDayCloseOpen(true);
               }}
-              type="button"
-              style={{ fontWeight: 600, whiteSpace: 'nowrap', padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <span>Close Day</span>
-            </button>
+              Close Day
+            </Button>
           ) : (
-            <span className="badge badge-completed" style={{ padding: '0.35rem 0.65rem' }}>
+            <Badge tone="revenue" dot>
               Day Closed &amp; Verified
-            </span>
+            </Badge>
           )}
 
-          <button
-            className="btn btn-outline btn-sm"
-            id="btn-print-rojmel"
-            onClick={handlePrint}
-            title="Print Rojmel Sheet"
-            type="button"
-            style={{ fontWeight: 600, whiteSpace: 'nowrap', padding: '0.35rem 0.65rem', fontSize: '0.8rem' }}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="6 9 6 2 18 2 18 9" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
-            <span>Print</span>
-          </button>
+          <Button id="btn-print-rojmel" variant="secondary" size="sm" icon={<Printer size={14} />} onClick={() => window.print()}>
+            Print
+          </Button>
         </div>
       </div>
 
-      {isLoading && !rojmel ? (
+      {isError && !rojmel ? (
+        <ErrorState
+          title={`Could not load Daily Rojmel for ${targetDate}`}
+          message={(error as Error)?.message || 'Check your server connection and retry.'}
+          onRetry={() => refetch()}
+        />
+      ) : isLoading && !rojmel ? (
         <RojmelSkeleton />
       ) : (
         <>
-          {/* Official Printable Letterhead (visible ONLY in print) */}
           <div className="print-only-header">
-        <div className="print-header-top">
-          <div>
-            <h1 className="print-header-title">ગુજરાત સરકાર • પંચાયત, ગ્રામ ગૃહનિર્માણ અને ગ્રામ વિકાસ વિભાગ</h1>
-            <div className="print-header-sub">e-Gram Vishwagram Project — VCE Digital Services Daily Cash Book (રોજમેળ)</div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '11pt', fontWeight: 800, color: '#111827' }} id="print-header-date">
-              Date: {targetDate}
+            <div className="print-header-top">
+              <div>
+                <h1 className="print-header-title">ગુજરાત સરકાર • પંચાયત, ગ્રામ ગૃહનિર્માણ અને ગ્રામ વિકાસ વિભાગ</h1>
+                <div className="print-header-sub">e-Gram Vishwagram Project — VCE Digital Services Daily Cash Book (રોજમેળ)</div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '11pt', fontWeight: 800, color: '#111827' }} id="print-header-date">
+                  Date: {targetDate}
+                </div>
+                <div style={{ fontSize: '8pt', color: '#4b5563' }}>Official Daybook Record</div>
+              </div>
             </div>
-            <div style={{ fontSize: '8pt', color: '#4b5563' }}>Official Daybook Record</div>
-          </div>
-        </div>
-        <div className="print-header-meta">
-          <span>
-            Gram Panchayat: {profile?.gram_panchayat || 'Pali'} | Taluka: {profile?.taluka || 'Pali'} | District: {profile?.district || 'Gandhinagar'}
-          </span>
-          <span>
-            Center ID: {profile?.center_id || 'GJ-1234'} | VCE: {profile?.vce_name || 'VCE Operator'}
-          </span>
-        </div>
-      </div>
-
-      {/* Cash Deficit Warning Alert Banner */}
-      {isDeficit && (
-        <div
-          id="rojmel-deficit-banner"
-          style={{
-            marginBottom: '1.5rem',
-            background: 'rgba(239, 68, 68, 0.12)',
-            border: '1px solid #ef4444',
-            color: '#ef4444',
-            padding: '0.9rem 1.25rem',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-          }}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
-          </svg>
-          <div>
-            <strong style={{ fontSize: '0.925rem' }}>Cash Drawer Deficit Warning!</strong>
-            <span style={{ fontSize: '0.825rem', opacity: 0.9, display: 'block' }}>
-              Calculated closing cash in drawer is negative ({formatINR(closingDrawerCash)}). Unrecorded citizen receipts or out-of-sequence payments detected.
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Day Close / Locked Status Banner */}
-      {isDayClosed && (
-        <div
-          id="rojmel-lock-banner"
-          style={{
-            marginBottom: '1.5rem',
-            background: 'rgba(16, 185, 129, 0.12)',
-            border: '1px solid #10b981',
-            color: '#10b981',
-            padding: '0.85rem 1.25rem',
-            borderRadius: '8px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-            <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>Daybook Closed &amp; Verified</span>
-          </div>
-          <span className="badge badge-completed">Reconciled</span>
-        </div>
-      )}
-
-      {/* Daily Tally Statistics Cards */}
-      <section className="metrics-grid" style={{ marginBottom: '1.65rem' }}>
-        {/* Opening Balances */}
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-label">Opening Balances</span>
-            <span className="stat-pill">Morning (શરૂઆત)</span>
-          </div>
-          <div style={{ marginTop: '0.35rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.775rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
-              <span>Cash Drawer:</span>
-              <span className="font-tabular" style={{ fontWeight: 700, color: 'var(--text-main)' }}>
-                {formatINR(openingDrawerCash)}
+            <div className="print-header-meta">
+              <span>
+                Gram Panchayat: {profile?.gram_panchayat || 'Pali'} | Taluka: {profile?.taluka || 'Pali'} | District: {profile?.district || 'Gandhinagar'}
               </span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.775rem', color: 'var(--text-muted)' }}>
-              <span>Bank / UPI:</span>
-              <span className="font-tabular" style={{ fontWeight: 700, color: 'var(--text-main)' }}>
-                {formatINR(openingBankBalance)}
+              <span>
+                Center ID: {profile?.center_id || 'GJ-1234'} | VCE: {profile?.vce_name || 'VCE Operator'}
               </span>
             </div>
           </div>
-        </div>
 
-        {/* Today's Total Aavak (Inflow) */}
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-label">Total Inflows</span>
-            <span className="stat-pill revenue">+ Aavak (આવક)</span>
-          </div>
-          <span className="stat-value font-tabular" id="val-today-aavak">
-            {formatINR(totalAavak)}
-          </span>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            <span>
-              Cash: <b className="font-tabular" style={{ color: 'var(--text-main)' }}>{formatINR(aavakCash)}</b>
-            </span>
-            <span>
-              UPI: <b className="font-tabular" style={{ color: 'var(--text-main)' }}>{formatINR(aavakUpi)}</b>
-            </span>
-          </div>
-        </div>
-
-        {/* Today's Total Javak (Outflow) */}
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-label">Total Outflows</span>
-            <span className="stat-pill expense">- Javak (જાવક)</span>
-          </div>
-          <span className="stat-value font-tabular" id="val-today-javak">
-            {formatINR(totalJavak)}
-          </span>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            <span>
-              Cash: <b className="font-tabular" style={{ color: 'var(--text-main)' }}>{formatINR(javakCash)}</b>
-            </span>
-            <span>
-              UPI: <b className="font-tabular" style={{ color: 'var(--text-main)' }}>{formatINR(javakUpi)}</b>
-            </span>
-          </div>
-        </div>
-
-        {/* Closing Balance in Drawer */}
-        <div className="stat-card">
-          <div className="stat-card-header">
-            <span className="stat-label">Closing Drawer</span>
-            <span className="stat-pill profit">Akhar (આખર સિલક)</span>
-          </div>
-          <span className="stat-value font-tabular" style={{ color: isDeficit ? 'var(--expense)' : 'var(--text-main)' }}>
-            {formatINR(closingDrawerCash)}
-          </span>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            <span>Cash on Hand</span>
-            <span>
-              Bank: <b className="font-tabular" style={{ color: 'var(--text-main)' }}>{formatINR(closingBankBalance)}</b>
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Mobile Segmented Tab Switcher */}
-      <div className="segmented-control show-on-mobile-only" style={{ marginBottom: '1.15rem' }}>
-        <button
-          className={`segmented-tab ${mobileTab === 'aavak' ? 'active' : ''}`}
-          onClick={() => setMobileTab('aavak')}
-          type="button"
-        >
-          <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: 'var(--revenue)', display: 'inline-block' }} />
-          <span>Inflows (આવક)</span>
-        </button>
-        <button
-          className={`segmented-tab ${mobileTab === 'javak' ? 'active' : ''}`}
-          onClick={() => setMobileTab('javak')}
-          type="button"
-        >
-          <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: 'var(--expense)', display: 'inline-block' }} />
-          <span>Outflows (જાવક)</span>
-        </button>
-      </div>
-
-      {/* Two Column Ledger: Aavak vs Javak */}
-      <div className="rojmel-dual-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.65rem' }}>
-        {/* Aavak / Inflow Table */}
-        <div className={`card ${mobileTab !== 'aavak' ? 'hide-on-mobile' : ''}`} id="card-aavak">
-          <div className="card-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '2px', background: 'var(--revenue)' }} />
-              <h2 className="card-title">Inflows / Receipts (આવક)</h2>
+          {isDeficit && (
+            <div
+              id="rojmel-deficit-banner"
+              role="alert"
+              style={{
+                marginBottom: '20px',
+                background: 'var(--expense-subtle)',
+                border: '1px solid var(--expense-border)',
+                color: 'var(--expense-text)',
+                padding: '12px 16px',
+                borderRadius: 'var(--radius-md)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
+              <AlertCircle size={20} style={{ flexShrink: 0 }} />
+              <div>
+                <strong style={{ fontSize: 'var(--text-small)' }}>Cash Drawer Deficit Warning</strong>
+                <span style={{ fontSize: 'var(--text-caption)', display: 'block', color: 'var(--text-secondary)' }}>
+                  Calculated closing cash in drawer is negative ({formatINR(closingDrawerCash)}). Check unrecorded receipts or out-of-sequence payments.
+                </span>
+              </div>
             </div>
-            <span className="badge badge-cash font-tabular" id="badge-total-aavak">
-              {formatINR(totalAavak)}
-            </span>
+          )}
+
+          {isDayClosed && (
+            <div
+              id="rojmel-lock-banner"
+              role="status"
+              style={{
+                marginBottom: '20px',
+                background: 'var(--revenue-subtle)',
+                border: '1px solid var(--revenue-border)',
+                color: 'var(--revenue-text)',
+                padding: '12px 16px',
+                borderRadius: 'var(--radius-md)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <CheckCircle2 size={18} />
+                <span style={{ fontWeight: 600, fontSize: 'var(--text-small)' }}>Daybook Closed &amp; Verified</span>
+              </div>
+              <Badge tone="revenue" shape="tag">
+                Reconciled
+              </Badge>
+            </div>
+          )}
+
+          <section className="metrics-grid" style={{ marginBottom: '20px' }}>
+            <div className="stat-card">
+              <div className="stat-card-header">
+                <span className="stat-label">Opening Balances</span>
+                <Badge tone="neutral" shape="tag">
+                  Morning (શરૂઆત)
+                </Badge>
+              </div>
+              <div style={{ marginTop: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-small)', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                  <span>Cash Drawer:</span>
+                  <strong className="font-tabular" style={{ color: 'var(--text-primary)' }}>
+                    {formatINR(openingDrawerCash)}
+                  </strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-small)', color: 'var(--text-muted)' }}>
+                  <span>Bank / UPI:</span>
+                  <strong className="font-tabular" style={{ color: 'var(--text-primary)' }}>
+                    {formatINR(openingBankBalance)}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <StatCard
+              title="Total Inflows"
+              value={totalAavak}
+              valueId="val-today-aavak"
+              pillLabel="+ Aavak (આવક)"
+              tone="revenue"
+              footer={
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-label)', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  <span>
+                    Cash: <strong className="font-tabular" style={{ color: 'var(--text-primary)' }}>{formatINR(aavakCash)}</strong>
+                  </span>
+                  <span>
+                    UPI: <strong className="font-tabular" style={{ color: 'var(--text-primary)' }}>{formatINR(aavakUpi)}</strong>
+                  </span>
+                </div>
+              }
+            />
+
+            <StatCard
+              title="Total Outflows"
+              value={totalJavak}
+              valueId="val-today-javak"
+              pillLabel="- Javak (જાવક)"
+              tone="expense"
+              footer={
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-label)', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  <span>
+                    Cash: <strong className="font-tabular" style={{ color: 'var(--text-primary)' }}>{formatINR(javakCash)}</strong>
+                  </span>
+                  <span>
+                    UPI: <strong className="font-tabular" style={{ color: 'var(--text-primary)' }}>{formatINR(javakUpi)}</strong>
+                  </span>
+                </div>
+              }
+            />
+
+            <StatCard
+              title="Closing Drawer"
+              value={closingDrawerCash}
+              pillLabel="Akhar (આખર સિલક)"
+              tone={isDeficit ? 'expense' : 'accent'}
+              valueColor={isDeficit ? 'semantic' : 'default'}
+              footer={
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-label)', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  <span>Cash on Hand</span>
+                  <span>
+                    Bank: <strong className="font-tabular" style={{ color: 'var(--text-primary)' }}>{formatINR(closingBankBalance)}</strong>
+                  </span>
+                </div>
+              }
+            />
+          </section>
+
+          <div className="show-on-mobile-only" style={{ marginBottom: '16px' }}>
+            <Tabs
+              ariaLabel="Rojmel daybook section"
+              value={mobileTab}
+              onChange={setMobileTab}
+              options={[
+                { value: 'aavak', label: 'Inflows (આવક)', icon: <ArrowDownLeft size={14} style={{ color: 'var(--revenue-text)' }} /> },
+                { value: 'javak', label: 'Outflows (જાવક)', icon: <ArrowUpRight size={14} style={{ color: 'var(--expense-text)' }} /> },
+              ]}
+            />
           </div>
-          <div className="table-container hide-on-mobile">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Description / Citizen</th>
-                  <th>Method</th>
-                  <th style={{ textAlign: 'right' }}>Amount (₹)</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-aavak">
+
+          <div className="rojmel-dual-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px' }}>
+            {/* Aavak / Inflow Card */}
+            <div className={`card ${mobileTab !== 'aavak' ? 'hide-on-mobile' : ''}`} id="card-aavak">
+              <div className="card-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: 'var(--revenue-solid)' }} />
+                  <h2 className="card-title">Inflows / Receipts (આવક)</h2>
+                </div>
+                <Badge tone="revenue" shape="tag" className="font-tabular">
+                  <span id="badge-total-aavak">{formatINR(totalAavak)}</span>
+                </Badge>
+              </div>
+
+              <div className="table-container hide-on-mobile">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Time</th>
+                      <th scope="col">Description / Citizen</th>
+                      <th scope="col">Method</th>
+                      <th scope="col" style={{ textAlign: 'right' }}>Amount (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-aavak">
+                    {aavakList.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ padding: 0 }}>
+                          <EmptyState title="No inflows recorded" description="Cash and UPI citizen receipts for this date appear here." />
+                        </td>
+                      </tr>
+                    ) : (
+                      aavakList.map((item: any, idx: number) => (
+                        <tr key={idx}>
+                          <td className="font-tabular" style={{ fontSize: 'var(--text-label)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                            {formatEntryTime(item)}
+                          </td>
+                          <td>
+                            <div style={{ fontWeight: 600, fontSize: 'var(--text-small)' }}>{item.title}</div>
+                            {(item.category || item.person_name) && (
+                              <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)' }}>
+                                {item.category || item.person_name}
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            <Badge tone="neutral" shape="tag">
+                              {item.method || item.payment_method || item.payment_mode || 'Cash'}
+                            </Badge>
+                          </td>
+                          <td className="font-tabular" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--revenue-text)' }}>
+                            {formatINR(item.amount)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mobile-card-list show-on-mobile-only" style={{ padding: '12px' }}>
                 {aavakList.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2.5rem' }}>
-                      No inflows recorded for this date
-                    </td>
-                  </tr>
+                  <EmptyState title="No inflows recorded" description="No inflows for this date." />
                 ) : (
                   aavakList.map((item: any, idx: number) => (
-                    <tr key={idx}>
-                      <td style={{ fontSize: '0.8rem', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
-                        {item.time || (item.created_at ? new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—')}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.85rem' }}>{item.title}</div>
-                        {(item.category || item.person_name) && (
-                          <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>{item.category || item.person_name}</div>
-                        )}
-                      </td>
-                      <td>
-                        <span className="badge badge-waiting">{item.method || item.payment_method || item.payment_mode || 'Cash'}</span>
-                      </td>
-                      <td className="font-tabular" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--revenue)' }}>
-                        {formatINR(item.amount)}
-                      </td>
-                    </tr>
+                    <div className="mobile-card" key={idx}>
+                      <div className="mobile-card-header">
+                        <div className="mobile-card-title-group">
+                          <div className="mobile-card-title">{item.title}</div>
+                          <div className="mobile-card-subtitle font-tabular">
+                            {formatEntryTime(item)} • {item.method || item.payment_method || item.payment_mode || 'Cash'}
+                          </div>
+                        </div>
+                        <span className="font-tabular" style={{ fontWeight: 700, color: 'var(--revenue-text)' }}>
+                          +{formatINR(item.amount)}
+                        </span>
+                      </div>
+                      {(item.category || item.person_name) && (
+                        <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)' }}>
+                          {item.category || item.person_name}
+                        </div>
+                      )}
+                    </div>
                   ))
                 )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Javak / Outflow Table */}
-        <div className={`card ${mobileTab !== 'javak' ? 'hide-on-mobile' : ''}`} id="card-javak">
-          <div className="card-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '2px', background: 'var(--expense)' }} />
-              <h2 className="card-title">Outflows / Payments (જાવક)</h2>
+              </div>
             </div>
-            <span className="badge badge-cancelled font-tabular" id="badge-total-javak">
-              {formatINR(totalJavak)}
-            </span>
-          </div>
-          <div className="table-container hide-on-mobile">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Expense / Category</th>
-                  <th>Method</th>
-                  <th style={{ textAlign: 'right' }}>Amount (₹)</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-javak">
+
+            {/* Javak / Outflow Card */}
+            <div className={`card ${mobileTab !== 'javak' ? 'hide-on-mobile' : ''}`} id="card-javak">
+              <div className="card-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: 'var(--expense-solid)' }} />
+                  <h2 className="card-title">Outflows / Payments (જાવક)</h2>
+                </div>
+                <Badge tone="expense" shape="tag" className="font-tabular">
+                  <span id="badge-total-javak">{formatINR(totalJavak)}</span>
+                </Badge>
+              </div>
+
+              <div className="table-container hide-on-mobile">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Time</th>
+                      <th scope="col">Expense / Category</th>
+                      <th scope="col">Method</th>
+                      <th scope="col" style={{ textAlign: 'right' }}>Amount (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-javak">
+                    {javakList.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ padding: 0 }}>
+                          <EmptyState title="No outflows recorded" description="Center expenses and remittances for this date appear here." />
+                        </td>
+                      </tr>
+                    ) : (
+                      javakList.map((item: any, idx: number) => (
+                        <tr key={idx}>
+                          <td className="font-tabular" style={{ fontSize: 'var(--text-label)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                            {formatEntryTime(item)}
+                          </td>
+                          <td>
+                            <div style={{ fontWeight: 600, fontSize: 'var(--text-small)' }}>{item.title}</div>
+                            {item.category && <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)' }}>{item.category}</div>}
+                          </td>
+                          <td>
+                            <Badge tone="neutral" shape="tag">
+                              {item.method || item.payment_method || item.payment_mode || 'Cash'}
+                            </Badge>
+                          </td>
+                          <td className="font-tabular" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--expense-text)' }}>
+                            {formatINR(item.amount)}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mobile-card-list show-on-mobile-only" style={{ padding: '12px' }}>
                 {javakList.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2.5rem' }}>
-                      No outflows recorded for this date
-                    </td>
-                  </tr>
+                  <EmptyState title="No outflows recorded" description="No outflows for this date." />
                 ) : (
                   javakList.map((item: any, idx: number) => (
-                    <tr key={idx}>
-                      <td style={{ fontSize: '0.8rem', color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
-                        {item.time || (item.created_at ? new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—')}
-                      </td>
-                      <td>
-                        <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '0.85rem' }}>{item.title}</div>
-                        {item.category && <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>{item.category}</div>}
-                      </td>
-                      <td>
-                        <span className="badge badge-waiting">{item.method || item.payment_method || item.payment_mode || 'Cash'}</span>
-                      </td>
-                      <td className="font-tabular" style={{ textAlign: 'right', fontWeight: 700, color: 'var(--expense)' }}>
-                        {formatINR(item.amount)}
-                      </td>
-                    </tr>
+                    <div className="mobile-card" key={idx}>
+                      <div className="mobile-card-header">
+                        <div className="mobile-card-title-group">
+                          <div className="mobile-card-title">{item.title}</div>
+                          <div className="mobile-card-subtitle font-tabular">
+                            {formatEntryTime(item)} • {item.method || item.payment_method || item.payment_mode || 'Cash'}
+                          </div>
+                        </div>
+                        <span className="font-tabular" style={{ fontWeight: 700, color: 'var(--expense-text)' }}>
+                          -{formatINR(item.amount)}
+                        </span>
+                      </div>
+                      {item.category && (
+                        <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)' }}>{item.category}</div>
+                      )}
+                    </div>
                   ))
                 )}
-              </tbody>
-            </table>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
         </>
       )}
 
-      {/* Remit GP Modal */}
-      {isRemitOpen && (
-        <div className="modal-backdrop open" onClick={() => setIsRemitOpen(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '460px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="modal-title">Gram Panchayat Revenue Remittance</h3>
-              <button className="modal-close" onClick={() => setIsRemitOpen(false)} aria-label="Close" type="button">
-                &times;
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                createRemitMutation.mutate();
-              }}
-            >
-              <div className="modal-body">
-                <div className="form-group">
-                  <label className="form-label">Remittance Amount (₹) *</label>
-                  <input
-                    type="number"
-                    className="form-control font-tabular"
-                    placeholder="e.g. 500"
-                    value={remitAmount}
-                    onChange={(e) => setRemitAmount(e.target.value)}
-                    required
-                    min="1"
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Payment Mode</label>
-                  <select className="form-select" value={remitMode} onChange={(e) => setRemitMode(e.target.value)}>
-                    <option value="UPI">UPI (QR Code / VPA)</option>
-                    <option value="Cash">Cash to Talati</option>
-                    <option value="Bank Transfer">Direct Bank Transfer</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Challan / Bank Ref No. (Optional)</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="e.g. UTR-9982441"
-                    value={remitRef}
-                    onChange={(e) => setRemitRef(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-outline" onClick={() => setIsRemitOpen(false)}>
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  style={{ fontWeight: 700 }}
-                  disabled={createRemitMutation.isPending}
-                >
-                  {createRemitMutation.isPending ? 'Recording...' : 'Confirm Remittance'}
-                </button>
-              </div>
-            </form>
+      <Modal
+        isOpen={isRemitOpen}
+        onClose={() => setIsRemitOpen(false)}
+        title="Gram Panchayat Revenue Remittance"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setIsRemitOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="remit-gp-form" variant="primary" loading={createRemitMutation.isPending}>
+              Confirm Remittance
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="remit-gp-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            createRemitMutation.mutate();
+          }}
+        >
+          <div className="form-group">
+            <label className="form-label" htmlFor="remit-amount">
+              Remittance Amount (₹) *
+            </label>
+            <input
+              id="remit-amount"
+              type="number"
+              className="form-control font-tabular"
+              placeholder="e.g. 500"
+              value={remitAmount}
+              onChange={(e) => setRemitAmount(e.target.value)}
+              required
+              min="1"
+            />
           </div>
-        </div>
-      )}
-
-      {/* Close Day Modal */}
-      {isDayCloseOpen && (
-        <div className="modal-backdrop open" onClick={() => setIsDayCloseOpen(false)}>
-          <div className="modal-dialog" style={{ maxWidth: '460px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 className="modal-title">Close Daybook &amp; Reconcile Cash</h3>
-              <button className="modal-close" onClick={() => setIsDayCloseOpen(false)} aria-label="Close" type="button">
-                &times;
-              </button>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                closeDayMutation.mutate();
-              }}
-            >
-              <div className="modal-body">
-                <div className="form-group">
-                  <label className="form-label">Physical Cash Count in Drawer (₹) *</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className="form-control font-tabular"
-                    placeholder="Physical cash counted"
-                    value={closingCashInput}
-                    onChange={(e) => setClosingCashInput(e.target.value)}
-                    required
-                  />
-                  <small style={{ color: 'var(--text-muted)' }}>
-                    System expected drawer cash: {formatINR(closingDrawerCash)}
-                  </small>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Day Closing Notes</label>
-                  <textarea
-                    className="form-control"
-                    rows={2}
-                    placeholder="Any notes or variance explanations..."
-                    value={closeNotes}
-                    onChange={(e) => setCloseNotes(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn btn-outline" onClick={() => setIsDayCloseOpen(false)}>
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  style={{ fontWeight: 700 }}
-                  disabled={closeDayMutation.isPending}
-                >
-                  {closeDayMutation.isPending ? 'Closing...' : 'Close & Lock Daybook'}
-                </button>
-              </div>
-            </form>
+          <div className="form-group">
+            <label className="form-label" htmlFor="remit-mode">
+              Payment Mode
+            </label>
+            <select id="remit-mode" className="form-select" value={remitMode} onChange={(e) => setRemitMode(e.target.value)}>
+              <option value="UPI">UPI (QR Code / VPA)</option>
+              <option value="Cash">Cash to Talati</option>
+              <option value="Bank Transfer">Direct Bank Transfer</option>
+            </select>
           </div>
-        </div>
-      )}
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label" htmlFor="remit-ref">
+              Challan / Bank Ref No. (Optional)
+            </label>
+            <input
+              id="remit-ref"
+              type="text"
+              className="form-control font-mono"
+              placeholder="e.g. UTR-9982441"
+              value={remitRef}
+              onChange={(e) => setRemitRef(e.target.value)}
+            />
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={isDayCloseOpen}
+        onClose={() => setIsDayCloseOpen(false)}
+        title="Close Daybook & Reconcile Cash"
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setIsDayCloseOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="day-close-form" variant="primary" loading={closeDayMutation.isPending}>
+              Close &amp; Lock Daybook
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="day-close-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            closeDayMutation.mutate();
+          }}
+        >
+          <div className="form-group">
+            <label className="form-label" htmlFor="close-cash-input">
+              Physical Cash Count in Drawer (₹) *
+            </label>
+            <input
+              id="close-cash-input"
+              type="number"
+              step="0.01"
+              className="form-control font-tabular"
+              placeholder="Physical cash counted"
+              value={closingCashInput}
+              onChange={(e) => setClosingCashInput(e.target.value)}
+              required
+            />
+            <small className="font-tabular" style={{ color: 'var(--text-muted)', display: 'block', marginTop: '4px' }}>
+              System expected drawer cash: {formatINR(closingDrawerCash)}
+            </small>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label" htmlFor="close-notes-input">
+              Day Closing Notes
+            </label>
+            <textarea
+              id="close-notes-input"
+              className="form-control"
+              rows={2}
+              placeholder="Any notes or variance explanations..."
+              value={closeNotes}
+              onChange={(e) => setCloseNotes(e.target.value)}
+            />
+          </div>
+        </form>
+      </Modal>
     </>
   );
 };

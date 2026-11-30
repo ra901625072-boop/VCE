@@ -1,95 +1,29 @@
 /* ==========================================================================
-   Design Tokens & CSS Variables — VCE Pali (e-Gram Digital Center)
-   Authentic Institutional Workstation & Double-Entry Ledger System
-   Zero AI Clichés: Grounded Slate Surfaces, Crisp Hairline Dividers, Solid Ink
+   VCE Pali — Single Source of Truth Design Tokens
+   WCAG 2.2 AA Verified | Light & Dark Parity | 4px Grid | Tabular Ledger
    ========================================================================== */
 
 :root {
-  /* Color Scheme declaration */
   color-scheme: dark;
 
-  /* Surface Hierarchy — Pure Neutral Carbon & Graphite (Zero Synthetic Blue Tint) */
-  --bg-canvas: #121214;
-  --bg-body: #121214;
-  --bg-surface: #18181b;
-  --bg-surface-elevated: #222226;
-  --bg-surface-hover: #2b2b30;
-  --bg-surface-active: #34343a;
-  --bg-input: #141416;
-  --bg-input-focus: #1c1c20;
-  --bg-backdrop: rgba(18, 18, 20, 0.85);
+  /* 1. Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-gujarati: 'Noto Sans Gujarati', 'Shruti', 'Kohinoor Gujarati', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  /* Hairline Border System — Crisp Stone & Graphite Dividers (No Blue Cast) */
-  --border-subtle: #27272a;
-  --border-default: #333338;
-  --border-strong: #494952;
-  --border-focus: #c2410c;
+  --text-display: 1.75rem;   /* 28px */
+  --text-h1: 1.25rem;        /* 20px */
+  --text-h2: 1rem;           /* 16px */
+  --text-h3: 0.875rem;       /* 14px */
+  --text-h4: 0.8125rem;      /* 13px */
+  --text-body: 0.875rem;     /* 14px */
+  --text-small: 0.8125rem;   /* 13px */
+  --text-label: 0.75rem;     /* 12px */
+  --text-caption: 0.6875rem; /* 11px */
+  --text-code: 0.78125rem;   /* 12.5px */
 
-  /* Typographic Contrast Hierarchy — Clean Neutral Zinc */
-  --text-main: #f4f4f5;
-  --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
-  --text-dim: #71717a;
-  --text-inverse: #18181b;
-
-  /* Brand Colors — Grounded Gujarat Terracotta / Saffron */
-  --accent: #c2410c;
-  --accent-hover: #9a3412;
-  --accent-light: #ea580c;
-  --accent-bg: rgba(194, 65, 12, 0.12);
-  --accent-border: #7c2d12;
-
-  --brand-neutral: #52525b;
-  --brand-neutral-bg: rgba(113, 113, 122, 0.12);
-
-  /* Semantic Financial Colors — Muted, Real-World Ledger Pigments */
-  --revenue: #059669;
-  --revenue-light: #10b981;
-  --revenue-bg: rgba(5, 150, 105, 0.12);
-  --revenue-border: rgba(5, 150, 105, 0.35);
-
-  --expense: #dc2626;
-  --expense-light: #ef4444;
-  --expense-bg: rgba(220, 38, 38, 0.12);
-  --expense-border: rgba(220, 38, 38, 0.35);
-
-  --pending: #d97706;
-  --pending-light: #f59e0b;
-  --pending-bg: rgba(217, 119, 6, 0.12);
-  --pending-border: rgba(217, 119, 6, 0.35);
-
-  --gov-mandate: #b45309;
-  --gov-mandate-bg: rgba(180, 83, 9, 0.12);
-  --gov-mandate-border: rgba(180, 83, 9, 0.35);
-
-  --info: #0f766e;
-  --info-bg: rgba(15, 118, 110, 0.12);
-  --info-border: rgba(15, 118, 110, 0.35);
-
-  --purple: #7c3aed;
-  --purple-bg: rgba(124, 58, 237, 0.12);
-
-  /* Typography Stack — Authentic, Clear Screen Reading */
-  --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', 'Roboto Mono', Consolas, Menlo, monospace;
-  --font-gujarati: 'Noto Sans Gujarati', 'Shruti', sans-serif;
-
-  /* Tactile Physical Shadows (Dark Mode) — Controlled & Crisp */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 6px 16px rgba(0, 0, 0, 0.65);
-  --shadow-xl: 0 12px 28px rgba(0, 0, 0, 0.75);
-
-  /* Radii — Precision 4px-6px Institutional Workstation */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-full: 9999px;
-
-  /* Spacing Scale (4px base) */
+  /* 2. Spacing (4px base) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -97,104 +31,207 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
-  /* Mechanical Fast Transitions */
-  --duration-instant: 80ms;
-  --duration-fast: 140ms;
-  --duration-normal: 200ms;
-  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  /* 3. Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-full: 9999px;
 
-  /* Structural Dimensions */
-  --sidebar-width: 252px;
-  --topbar-height: 60px;
-  --bottom-bar-height: 62px;
+  /* 4. Structural & Density Dimensions */
+  --sidebar-width: 240px;
+  --topbar-height: 56px;
+  --bottom-bar-height: 64px;
   --mobile-topbar-height: 56px;
   --touch-target-min: 44px;
-  --content-max-width: 1440px;
+  --content-max-width: 1360px;
 
-  /* Mobile Safe Area Insets */
+  --density-cell-y: 12px;
+  --density-cell-x: 16px;
+  --density-input-h: 40px;
+  --density-card-pad: 20px;
+
+  /* 5. Safe Area Insets */
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
+
+  /* 6. Dark Theme Surfaces (Default) */
+  --bg-canvas: #0B0B0D;
+  --bg-surface: #121215;
+  --bg-elevated: #19191D;
+  --bg-surface-hover: #222228;
+  --bg-surface-active: #2C2C33;
+  --bg-input: #141416;
+  --bg-input-focus: #19191D;
+  --bg-backdrop: rgba(11, 11, 13, 0.78);
+
+  /* 7. Dark Theme Borders */
+  --border-subtle: #26262C;
+  --border-default: #34343D;
+  --border-strong: #52525E;
+  --border-input: #646471;
+  --border-focus: #EA580C;
+  --focus-ring: #EA580C;
+
+  /* 8. Dark Theme Text (WCAG AA Verified >= 4.5:1) */
+  --text-primary: #F4F4F5;
+  --text-secondary: #D4D4D8;
+  --text-muted: #A1A1AA;
+  --text-subtle: #91919C;
+  --text-inverse: #111114;
+  --text-on-accent: #FFFFFF;
+
+  /* 9. Accent Scale & Semantic Tokens (Dark) */
+  --accent-solid: #C2410C;
+  --accent-solid-hover: #9A3412;
+  --accent-text: #FB923C;
+  --accent-subtle: #281B16;
+  --accent-border: #7C2D12;
+
+  --revenue-solid: #047857;
+  --revenue-text: #34D399;
+  --revenue-subtle: #132520;
+  --revenue-border: #1B4D3E;
+
+  --expense-solid: #DC2626;
+  --expense-text: #F87171;
+  --expense-subtle: #2A1619;
+  --expense-border: #692329;
+
+  --warning-solid: #B45309;
+  --warning-text: #FBBF24;
+  --warning-subtle: #282013;
+  --warning-border: #634818;
+
+  --info-solid: #0F766E;
+  --info-text: #2DD4BF;
+  --info-subtle: #132424;
+  --info-border: #1F4E4B;
+
+  --gov-mandate: var(--warning-text);
+  --gov-mandate-bg: var(--warning-subtle);
+  --gov-mandate-border: var(--warning-border);
+
+  /* 10. Elevation Shadows (Dark) */
+  --shadow-1: none;
+  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-3: 0 8px 20px rgba(0, 0, 0, 0.45);
+  --shadow-4: 0 20px 44px rgba(0, 0, 0, 0.65);
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-3);
+  --shadow-xl: var(--shadow-4);
+
+  /* 11. Motion Tokens */
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-moderate: 300ms;
+  --duration-max: 450ms;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring-subtle: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --ease-snappy: var(--ease-enter);
+
+  /* Legacy Alias Bridge (Preserves compatibility during incremental rollout) */
+  --bg-body: var(--bg-canvas);
+  --bg-surface-elevated: var(--bg-elevated);
+  --text-main: var(--text-primary);
+  --text-dim: var(--text-subtle);
+  --accent: var(--accent-solid);
+  --accent-hover: var(--accent-solid-hover);
+  --accent-light: var(--accent-text);
+  --accent-bg: var(--accent-subtle);
+  --revenue: var(--revenue-text);
+  --revenue-light: var(--revenue-text);
+  --revenue-bg: var(--revenue-subtle);
+  --expense: var(--expense-text);
+  --expense-light: var(--expense-text);
+  --expense-bg: var(--expense-subtle);
+  --pending: var(--warning-text);
+  --pending-light: var(--warning-text);
+  --pending-bg: var(--warning-subtle);
+  --pending-border: var(--warning-border);
+  --info: var(--info-text);
+  --info-bg: var(--info-subtle);
+  --purple: #7c3aed;
+  --purple-bg: rgba(124, 58, 237, 0.14);
 }
 
-/* ==========================================================================
-   Daytime Light Mode — Authentic Government Office Workstation
-   Clean Neutral Warm Gray & Pure Paper White (Zero Cool Slate-Blue Tint)
-   ========================================================================== */
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Surface Hierarchy — Clean Neutral Gray & Pure White */
-  --bg-canvas: #f4f4f5;
-  --bg-body: #f4f4f5;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #fafafa;
-  --bg-surface-hover: #f0f0f2;
-  --bg-surface-active: #e4e4e7;
-  --bg-input: #ffffff;
-  --bg-input-focus: #ffffff;
-  --bg-backdrop: rgba(24, 24, 27, 0.6);
+  --bg-canvas: #F6F6F7;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #FAFAFB;
+  --bg-surface-hover: #F1F1F4;
+  --bg-surface-active: #E4E4E8;
+  --bg-input: #FFFFFF;
+  --bg-input-focus: #FFFFFF;
+  --bg-backdrop: rgba(17, 17, 20, 0.52);
 
-  /* Hairline Border System — Crisp Neutral Zinc Dividers */
-  --border-subtle: #e4e4e7;
-  --border-default: #d4d4d8;
-  --border-strong: #a1a1aa;
-  --border-focus: #c2410c;
+  --border-subtle: #E4E4E8;
+  --border-default: #D1D1D7;
+  --border-strong: #9E9EA9;
+  --border-input: #8C8C98;
+  --border-focus: #C2410C;
+  --focus-ring: #C2410C;
 
-  /* Typographic Contrast Hierarchy — Carbon Black & Charcoal Ink (No Navy Cast) */
-  --text-main: #18181b;
-  --text-secondary: #3f3f46;
-  --text-muted: #71717a;
-  --text-dim: #a1a1aa;
-  --text-inverse: #ffffff;
+  --text-primary: #111114;
+  --text-secondary: #3F3F46;
+  --text-muted: #52525B;
+  --text-subtle: #676773;
+  --text-inverse: #FFFFFF;
+  --text-on-accent: #FFFFFF;
 
-  /* Brand Colors — Grounded Terracotta */
-  --accent: #c2410c;
-  --accent-hover: #9a3412;
-  --accent-light: #ea580c;
-  --accent-bg: rgba(194, 65, 12, 0.08);
-  --accent-border: #9a3412;
+  --accent-solid: #C2410C;
+  --accent-solid-hover: #9A3412;
+  --accent-text: #C2410C;
+  --accent-subtle: #FFF7ED;
+  --accent-border: #FDBA74;
 
-  --brand-neutral: #52525b;
-  --brand-neutral-bg: rgba(113, 113, 122, 0.08);
+  --revenue-solid: #047857;
+  --revenue-text: #047857;
+  --revenue-subtle: #ECFDF5;
+  --revenue-border: #A7F3D0;
 
-  /* Muted Institutional Ledger Colors */
-  --revenue: #047857;
-  --revenue-light: #059669;
-  --revenue-bg: rgba(4, 120, 87, 0.08);
-  --revenue-border: #047857;
+  --expense-solid: #DC2626;
+  --expense-text: #BE123C;
+  --expense-subtle: #FFF1F2;
+  --expense-border: #FECDD3;
 
-  --expense: #be123c;
-  --expense-light: #dc2626;
-  --expense-bg: rgba(190, 18, 60, 0.08);
-  --expense-border: #be123c;
+  --warning-solid: #B45309;
+  --warning-text: #92400E;
+  --warning-subtle: #FFFBEB;
+  --warning-border: #FDE68A;
 
-  --pending: #b45309;
-  --pending-light: #d97706;
-  --pending-bg: rgba(180, 83, 9, 0.08);
-  --pending-border: #b45309;
+  --info-solid: #0F766E;
+  --info-text: #0F766E;
+  --info-subtle: #F0FDFA;
+  --info-border: #99F6E4;
 
-  --gov-mandate: #b45309;
-  --gov-mandate-bg: rgba(180, 83, 9, 0.08);
-  --gov-mandate-border: #b45309;
-
-  --info: #0f766e;
-  --info-bg: rgba(15, 118, 110, 0.08);
-  --info-border: #0f766e;
-
-  --purple: #6d28d9;
-  --purple-bg: rgba(109, 40, 217, 0.08);
-
-  /* Subtle Mechanical Shadows (Light Mode) */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 10px 20px rgba(0, 0, 0, 0.12);
+  --shadow-1: 0 1px 2px rgba(17, 17, 20, 0.04);
+  --shadow-2: 0 2px 4px rgba(17, 17, 20, 0.06);
+  --shadow-3: 0 6px 16px rgba(17, 17, 20, 0.08);
+  --shadow-4: 0 16px 36px rgba(17, 17, 20, 0.14);
 }
 
-/* Tabular figures for clean financial & ledger precision */
+[data-density="compact"] {
+  --density-cell-y: 8px;
+  --density-cell-x: 12px;
+  --density-input-h: 34px;
+  --density-card-pad: 16px;
+}
+
+/* Tabular figures for Indian currency & ledger precision */
 .font-tabular {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
@@ -202,19 +239,17 @@
   letter-spacing: -0.01em;
 }
 
-/* Monospace token / code figures */
 .font-mono {
   font-family: var(--font-mono);
   font-feature-settings: "liga" 0;
 }
 
-/* Gujarati script helper */
 .font-gujarati {
   font-family: var(--font-gujarati), var(--font-sans);
 }
 
-/* Crisp focus ring */
+/* Unobstructed WCAG 2.2 AA focus ring */
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }

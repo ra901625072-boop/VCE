@@ -1,28 +1,24 @@
 /* ==========================================================================
-   Functional Interactions & Motion System — VCE Pali e-Gram
-   Purposeful Workstation Motion: Fast, Crisp, Tactile & Non-Decorative (80ms–240ms)
-   Strict Anti-Slop: Zero Neon Halos, Zero Artificial Staggers, Zero AI Clichés
+   Motion & Interaction System — VCE Pali (Phase 2)
+   GPU-Composited (transform/opacity) | <= 450ms Feedback | Zero Looping Decor
    ========================================================================== */
 
-:root {
-  --duration-instant: 80ms;
-  --duration-fast: 140ms;
-  --duration-normal: 200ms;
-  --duration-moderate: 260ms;
-
-  --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-out-quad: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-in-quad: cubic-bezier(0.55, 0, 1, 0.45);
-  --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+@keyframes routeEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* --------------------------------------------------------------------------
-   Modal Dialog Transitions — State Machine: Enter, Active, Exit
-   -------------------------------------------------------------------------- */
+/* Modal & Sheet Transitions */
 @keyframes modalEnter {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(-8px);
+    transform: scale(0.97) translateY(6px);
   }
   to {
     opacity: 1;
@@ -37,35 +33,61 @@
   }
   to {
     opacity: 0;
-    transform: scale(0.98) translateY(6px);
+    transform: scale(0.97) translateY(6px);
   }
 }
 
+@keyframes sheetEnter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-backdrop.open {
+  animation: backdropFadeIn var(--duration-fast) var(--ease-standard) both;
+}
+
 .modal-backdrop.open .modal-dialog,
-.modal-backdrop.open .modal,
-.modal-backdrop.active .modal-dialog,
-.modal-backdrop.active .modal {
-  animation: modalEnter var(--duration-fast) var(--ease-snappy) forwards;
+.modal-backdrop.open .modal {
+  animation: modalEnter var(--duration-normal) var(--ease-enter) both;
 }
 
 .modal-backdrop.closing {
   opacity: 0 !important;
-  visibility: visible !important;
-  transition: opacity var(--duration-fast) ease-out !important;
+  transition: opacity var(--duration-fast) var(--ease-exit) !important;
 }
 
 .modal-backdrop.closing .modal-dialog,
 .modal-backdrop.closing .modal {
-  animation: modalExit var(--duration-fast) var(--ease-in-quad) forwards !important;
+  animation: modalExit var(--duration-fast) var(--ease-exit) both !important;
 }
 
-/* --------------------------------------------------------------------------
-   Toast Notifications — Directional Slide In, Pop Icon & Dismiss Slide Out
-   -------------------------------------------------------------------------- */
+/* Toast Notifications */
 @keyframes toastSlideIn {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translateY(12px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -76,266 +98,132 @@
 @keyframes toastSlideOut {
   from {
     opacity: 1;
-    transform: translateX(0) scale(1);
+    transform: translateX(0);
   }
   to {
     opacity: 0;
-    transform: translateX(20px) scale(0.96);
+    transform: translateX(16px);
   }
 }
 
-@keyframes toastIconPop {
-  0% {
-    transform: scale(0.65);
-    opacity: 0.5;
-  }
-  75% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+.toast-enter {
+  animation: toastSlideIn var(--duration-normal) var(--ease-enter) both;
 }
 
-.toast {
-  animation: toastSlideIn var(--duration-fast) var(--ease-snappy) both;
+.toast-exit {
+  animation: toastSlideOut var(--duration-fast) var(--ease-exit) both;
 }
 
-.toast.toast-exit {
-  animation: toastSlideOut var(--duration-fast) var(--ease-in-quad) forwards !important;
-}
-
-.toast-icon-wrap {
-  animation: toastIconPop var(--duration-normal) var(--ease-snappy) both;
-}
-
-/* --------------------------------------------------------------------------
-   Financial Ledger Pulse & Flash Indicators — State Change Confirmation
-   -------------------------------------------------------------------------- */
-@keyframes ledgerFlashGreen {
-  0% {
-    background-color: rgba(5, 150, 105, 0.28);
-    color: #10b981;
-    box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.35);
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-@keyframes ledgerFlashRed {
-  0% {
-    background-color: rgba(220, 38, 38, 0.28);
-    color: #ef4444;
-    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35);
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-@keyframes ledgerFlashAmber {
-  0% {
-    background-color: rgba(217, 119, 6, 0.28);
-    color: #f59e0b;
-    box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.35);
-  }
-  100% {
-    background-color: transparent;
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-.flash-ledger-revenue {
-  animation: ledgerFlashGreen 0.75s var(--ease-out-quad) both;
-  border-radius: var(--radius-xs);
-}
-
-.flash-ledger-expense {
-  animation: ledgerFlashRed 0.75s var(--ease-out-quad) both;
-  border-radius: var(--radius-xs);
-}
-
-.flash-ledger-pending {
-  animation: ledgerFlashAmber 0.75s var(--ease-out-quad) both;
-  border-radius: var(--radius-xs);
-}
-
-/* --------------------------------------------------------------------------
-   Form Validation & Error Tactile Feedback (Micro-Shake)
-   -------------------------------------------------------------------------- */
-@keyframes fieldShake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-4px); }
-  40%, 80% { transform: translateX(4px); }
-}
-
-.input-error-shake {
-  animation: fieldShake 0.24s ease-in-out !important;
-  border-color: var(--expense) !important;
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25) !important;
-}
-
-/* --------------------------------------------------------------------------
-   Table Row Lifecycle — Entry Insertion & Exit Removal
-   -------------------------------------------------------------------------- */
-@keyframes rowInsertHighlight {
-  0% {
-    background-color: rgba(194, 65, 12, 0.24);
-  }
-  100% {
-    background-color: transparent;
-  }
+/* Ledger Confirmation Highlights (<= 450ms ceiling) */
+@keyframes ledgerFlashOverlay {
+  0% { opacity: 0.22; }
+  100% { opacity: 0; }
 }
 
 .row-newly-added {
-  animation: rowInsertHighlight 1.1s var(--ease-out-quad) forwards;
+  position: relative;
 }
 
-.row-exit-collapse {
-  opacity: 0 !important;
-  transform: translateY(-4px) scaleY(0.85);
-  transition: opacity var(--duration-fast) ease-out, transform var(--duration-fast) ease-out !important;
+.row-newly-added::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--accent-text);
   pointer-events: none;
+  animation: ledgerFlashOverlay var(--duration-max) var(--ease-standard) both;
 }
 
-/* --------------------------------------------------------------------------
-   Data Visualizations & Progress Transitions
-   -------------------------------------------------------------------------- */
+/* Form Validation Micro-Shake (150ms, +-3px) */
+@keyframes fieldShake {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+}
+
+.input-error-shake {
+  animation: fieldShake var(--duration-fast) var(--ease-standard) !important;
+}
+
+/* Data Visualizations */
 @keyframes barRise {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
 }
 
 .trend-bar-animated {
   transform-origin: bottom;
-  animation: barRise var(--duration-moderate) var(--ease-snappy) both;
+  animation: barRise var(--duration-moderate) var(--ease-enter) both;
 }
 
 .progress-bar-animated {
-  transition: width var(--duration-moderate) var(--ease-snappy);
+  transform-origin: left;
+  transition: transform var(--duration-moderate) var(--ease-standard);
 }
 
-/* --------------------------------------------------------------------------
-   Tactile Controls & Keyboard Shortcut Feedback
-   -------------------------------------------------------------------------- */
-button:active, .btn:active, .qa-card-btn:active, .mobile-nav-fab:active {
-  transform: translateY(1px) scale(0.99) !important;
+/* Spinner for active mutations only */
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
-.nav-kbd-hint {
-  transition: transform 0.08s ease, background-color 0.12s ease, color 0.12s ease;
+.animate-spin {
+  animation: spin 700ms linear infinite;
 }
 
-.nav-kbd-hint.kbd-pressed {
-  background-color: var(--accent) !important;
-  color: #ffffff !important;
-  border-color: var(--accent-border) !important;
-  transform: scale(0.9);
+/* Tactile Press & Subtle Theme Toggle */
+.btn:active:not(:disabled),
+.mobile-nav-fab:active {
+  transform: scale(0.98);
 }
 
-/* Quick Action card hover/press */
-.qa-card-btn {
-  transition: transform var(--duration-fast) var(--ease-snappy), border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
-}
-
-.qa-card-btn:hover {
-  transform: translateY(-1px);
-}
-
-/* Theme Switcher Micro-Rotation */
 .btn-theme-toggle .theme-icon {
-  transition: transform 0.28s var(--ease-snappy);
+  transition: transform var(--duration-fast) var(--ease-spring-subtle);
 }
 
 .btn-theme-toggle:hover .theme-icon {
-  transform: rotate(18deg) scale(1.08);
+  transform: rotate(12deg);
 }
 
-.btn-theme-toggle:active .theme-icon {
-  transform: rotate(-12deg) scale(0.94);
-}
-
-/* Status Badge State Transition */
-@keyframes badgeStatePop {
-  0% { transform: scale(0.92); }
-  60% { transform: scale(1.08); }
-  100% { transform: scale(1); }
-}
-
-.badge-state-pop {
-  animation: badgeStatePop 0.18s var(--ease-snappy);
-}
-
-/* Live Dot Pulse */
-@keyframes pulseLiveDot {
-  0% { transform: scale(0.95); opacity: 0.8; }
-  50% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(0.95); opacity: 0.8; }
-}
-
-.pulse-dot {
-  animation: pulseLiveDot 2.4s infinite ease-in-out;
-}
-
-/* General Fade In Utility */
-@keyframes quickFadeIn {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Fade In Utility */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .animate-fade-in {
-  animation: quickFadeIn var(--duration-fast) var(--ease-snappy) both;
+  animation: fadeIn var(--duration-fast) var(--ease-enter) both;
 }
 
-/* Smooth Theme Switching Transition Class */
-html.theme-transition,
-html.theme-transition *,
-html.theme-transition *::before,
-html.theme-transition *::after {
-  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease !important;
-}
-
-/* Institutional Restrained Skeleton Loading Shimmer */
-@keyframes skeletonShimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
+/* GPU-Composited Skeleton Loading Sheen */
+@keyframes skeletonSheen {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 .skeleton-loading,
 .skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--bg-surface-elevated) 0%,
-    var(--bg-surface-hover) 50%,
-    var(--bg-surface-elevated) 100%
-  );
-  background-size: 200% 100%;
-  animation: skeletonShimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  border-radius: var(--radius-xs, 3px);
-  will-change: background-position;
-}
-
-.skeleton-card {
   position: relative;
   overflow: hidden;
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-xs);
 }
 
-/* --------------------------------------------------------------------------
-   Accessibility: Strict Compliance with prefers-reduced-motion
-   Replaces spatial translation/scaling with immediate opacity/color updates
-   -------------------------------------------------------------------------- */
+.skeleton-loading::after,
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--bg-surface-hover) 50%,
+    transparent 100%
+  );
+  animation: skeletonSheen 1.2s linear infinite;
+  will-change: transform;
+}
+
+/* Accessibility: Strict Compliance with prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -344,15 +232,8 @@ html.theme-transition *::after {
     scroll-behavior: auto !important;
   }
 
-  .modal-backdrop.open .modal-dialog,
-  .modal-backdrop.open .modal,
-  .toast,
-  .toast-icon-wrap,
-  .trend-bar-animated,
-  .badge-state-pop,
-  .pulse-dot,
-  .input-error-shake {
-    transform: none !important;
-    animation: none !important;
+  .skeleton-loading::after,
+  .skeleton-shimmer::after {
+    display: none !important;
   }
 }

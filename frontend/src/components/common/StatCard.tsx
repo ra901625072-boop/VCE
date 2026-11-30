@@ -1,87 +1,74 @@
 import React from 'react';
 import { formatINR } from '../../api/client';
+import { Skeleton } from './Skeleton';
 
 export interface StatCardProps {
   title: string;
-  value: number; // in paise
-  subtext?: string;
+  value?: number; // in paise
+  formattedValue?: string;
+  valueId?: string;
+  pillLabel?: string;
+  subtext?: React.ReactNode;
+  footer?: React.ReactNode;
   icon?: React.ReactNode;
   tone?: 'revenue' | 'expense' | 'pending' | 'accent' | 'neutral';
   loading?: boolean;
+  valueColor?: 'semantic' | 'default';
 }
 
 export const StatCard: React.FC<StatCardProps> = ({
   title,
-  value,
+  value = 0,
+  formattedValue,
+  valueId,
+  pillLabel,
   subtext,
+  footer,
   icon,
   tone = 'neutral',
   loading = false,
+  valueColor = 'default',
 }) => {
-  const toneColor = {
-    revenue: 'var(--revenue-light)',
-    expense: 'var(--expense-light)',
-    pending: 'var(--pending-light)',
-    accent: 'var(--accent-light)',
-    neutral: 'var(--text-main)',
+  const semanticColorMap = {
+    revenue: 'var(--revenue-text)',
+    expense: 'var(--expense-text)',
+    pending: 'var(--warning-text)',
+    accent: 'var(--accent-text)',
+    neutral: 'var(--text-primary)',
   }[tone];
 
-  const toneBorder = {
-    revenue: 'rgba(5, 150, 105, 0.25)',
-    expense: 'rgba(220, 38, 38, 0.25)',
-    pending: 'rgba(217, 119, 6, 0.25)',
-    accent: 'rgba(194, 65, 12, 0.25)',
-    neutral: 'var(--border-subtle)',
+  const pillClassMap = {
+    revenue: 'revenue',
+    expense: 'expense',
+    pending: 'pending',
+    accent: 'profit',
+    neutral: '',
   }[tone];
 
   return (
-    <div
-      className="metric-card"
-      style={{
-        backgroundColor: 'var(--bg-surface)',
-        border: `1px solid ${toneBorder}`,
-        borderRadius: 'var(--radius-md, 6px)',
-        padding: '1.15rem 1.25rem',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        position: 'relative',
-        overflow: 'hidden',
-        boxShadow: 'var(--shadow-sm)',
-        transition: 'transform 0.15s ease, border-color 0.15s ease',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-          {title}
-        </span>
-        {icon && <div style={{ color: toneColor, opacity: 0.85 }}>{icon}</div>}
-      </div>
-
-      <div style={{ marginBottom: '0.35rem' }}>
-        {loading ? (
-          <div style={{ height: '2rem', width: '60%', backgroundColor: 'var(--bg-surface-hover)', borderRadius: '4px', animation: 'pulse 1.5s infinite' }} />
+    <div className="stat-card">
+      <div className="stat-card-header">
+        <span className="stat-label">{title}</span>
+        {pillLabel ? (
+          <span className={`stat-pill ${pillClassMap}`}>{pillLabel}</span>
         ) : (
-          <div
-            className="font-tabular"
-            style={{
-              fontSize: '1.65rem',
-              fontWeight: 800,
-              color: toneColor,
-              letterSpacing: '-0.02em',
-              lineHeight: 1.1,
-            }}
-          >
-            {formatINR(value)}
-          </div>
+          icon && <div style={{ color: semanticColorMap }}>{icon}</div>
         )}
       </div>
 
-      {subtext && (
-        <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
-          {subtext}
-        </div>
+      {loading ? (
+        <Skeleton width="65%" height="28px" variant="rounded" style={{ marginTop: '4px', marginBottom: '4px' }} />
+      ) : (
+        <span
+          id={valueId}
+          className="stat-value font-tabular"
+          style={{ color: valueColor === 'semantic' ? semanticColorMap : 'var(--text-primary)' }}
+        >
+          {formattedValue ?? formatINR(value)}
+        </span>
       )}
+
+      {footer ?? (subtext && <span className="stat-subtext">{subtext}</span>)}
     </div>
   );
 };

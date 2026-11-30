@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -10,7 +10,11 @@ export interface ModalProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   children: React.ReactNode;
   footer?: React.ReactNode;
+  id?: string;
 }
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
@@ -20,26 +24,62 @@ export const Modal: React.FC<ModalProps> = ({
   size = 'md',
   children,
   footer,
+  id,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
 
   useEffect(() => {
+    if (!isOpen) return;
+
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+
+    // Focus first focusable element inside modal on open
+    const focusTimer = window.setTimeout(() => {
+      const container = modalRef.current;
+      if (!container) return;
+      const focusables = container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        container.focus();
+      }
+    }, 10);
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusables = Array.from(modalRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
 
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    } else {
-      document.body.style.overflow = '';
-    }
-
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = '';
       window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
+        previousFocusRef.current.focus();
+      }
     };
   }, [isOpen, onClose]);
 
@@ -54,105 +94,48 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="modal-backdrop active open"
+      id={id}
+      className="modal-backdrop open"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'var(--bg-backdrop, rgba(18, 18, 20, 0.85))',
-        backdropFilter: 'blur(4px)',
-        zIndex: 1050,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem',
-        overflowY: 'auto',
-      }}
+      style={{ zIndex: 1050 }}
     >
       <div
         ref={modalRef}
-        className={clsx('modal-container', `modal-${size}`)}
-        style={{
-          width: '100%',
-          maxWidth,
-          backgroundColor: 'var(--bg-surface)',
-          borderRadius: 'var(--radius-lg, 8px)',
-          border: '1px solid var(--border-default)',
-          boxShadow: 'var(--shadow-xl)',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: 'calc(100vh - 3rem)',
-          animation: 'modalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={clsx('modal-dialog', `modal-${size}`)}
+        style={{ maxWidth }}
+        onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div
-          style={{
-            padding: '1rem 1.25rem',
-            borderBottom: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            background: 'var(--bg-surface-elevated)',
-          }}
-        >
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)' }}>
+        <div className="modal-header">
+          <div style={{ minWidth: 0 }}>
+            <h3 id={titleId} className="modal-title">
               {title}
             </h3>
             {subtitle && (
-              <p style={{ margin: '0.2rem 0 0', fontSize: '0.785rem', color: 'var(--text-muted)' }}>
+              <p style={{ margin: '2px 0 0', fontSize: 'var(--text-label)', color: 'var(--text-muted)' }}>
                 {subtitle}
               </p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="btn btn-outline btn-sm btn-icon"
-            style={{
-              padding: '0.35rem',
-              border: 'none',
-              background: 'transparent',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              borderRadius: 'var(--radius-xs)',
-            }}
-            aria-label="Close modal"
+            type="button"
+            className="btn btn-ghost btn-icon"
+            aria-label="Close dialog"
+            style={{ color: 'var(--text-muted)' }}
           >
-            <X size={18} />
+            <X size={18} strokeWidth={2} />
           </button>
         </div>
 
-        {/* Body */}
-        <div
-          style={{
-            padding: '1.25rem',
-            overflowY: 'auto',
-            flex: 1,
-          }}
-        >
-          {children}
-        </div>
+        <div className="modal-body">{children}</div>
 
-        {/* Footer */}
-        {footer && (
-          <div
-            style={{
-              padding: '0.85rem 1.25rem',
-              borderTop: '1px solid var(--border-subtle)',
-              background: 'var(--bg-surface-elevated)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              gap: '0.65rem',
-            }}
-          >
-            {footer}
-          </div>
-        )}
+        {footer && <div className="modal-footer">{footer}</div>}
       </div>
     </div>
   );

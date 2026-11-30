@@ -1,10 +1,12 @@
 import React from 'react';
-import { Menu } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { useConnection } from '../../context/ConnectionContext';
 import { ThemeToggleButton } from '../../context/ThemeContext';
+import { Badge } from '../common/Badge';
 
 interface TopBarProps {
   onToggleMobileDrawer: () => void;
+  onOpenCommandPalette?: () => void;
   title?: string;
   subtitle?: string;
   badge?: string;
@@ -13,6 +15,7 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   onToggleMobileDrawer,
+  onOpenCommandPalette,
   title = 'e-Gram Center Dashboard',
   subtitle = 'ગુજરાત સરકાર • પંચાયત, ગ્રામ ગૃહનિર્માણ અને ગ્રામ વિકાસ વિભાગ | e-Gram Vishwagram Project',
   badge,
@@ -26,41 +29,22 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="topbar">
       <div className="topbar-left">
-        {/* Mobile Hamburger Toggle */}
         <button
           onClick={onToggleMobileDrawer}
           className="btn-mobile-hamburger hide-on-desktop"
-          aria-label="Toggle navigation menu"
+          aria-label="Open navigation menu"
           type="button"
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-main)',
-            cursor: 'pointer',
-            padding: '0.4rem',
-            marginRight: '0.25rem',
-            display: 'none',
-          }}
         >
-          <Menu size={20} />
+          <Menu size={20} strokeWidth={1.75} />
         </button>
 
         <div className="topbar-title-group">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h1 className="topbar-title">{title}</h1>
             {badge && (
-              <span
-                className="badge"
-                style={{
-                  fontSize: '0.65rem',
-                  padding: '0.1rem 0.45rem',
-                  background: 'rgba(194,65,12,0.1)',
-                  color: 'var(--accent)',
-                  borderColor: 'rgba(194,65,12,0.25)',
-                }}
-              >
+              <Badge tone="accent" shape="tag">
                 {badge}
-              </span>
+              </Badge>
             )}
           </div>
           {subtitle && <span className="topbar-subtitle">{subtitle}</span>}
@@ -68,19 +52,41 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       <div className="topbar-right">
-        {/* Universal Live Connection Status Pill */}
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="btn btn-secondary btn-sm"
+            aria-label="Open command palette"
+            title="Search & Commands (Ctrl+K)"
+            style={{ gap: '6px' }}
+          >
+            <Search size={14} strokeWidth={2} />
+            <span className="desktop-only-inline" style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
+              Search...
+            </span>
+            <span className="nav-kbd-hint desktop-only-inline">Ctrl+K</span>
+          </button>
+        )}
+
         <div
-          className={`topbar-status-pill ${isConnected ? '' : 'offline'}`}
-          title={isConnected ? `Server Connected (${latencyMs ? `${latencyMs}ms` : 'ok'})` : isChecking ? 'Connecting to backend...' : 'Server Offline'}
+          className={`topbar-status-pill ${isConnected ? '' : isChecking ? 'checking' : 'offline'}`}
+          title={
+            isConnected
+              ? `Server Connected (${latencyMs ? `${latencyMs}ms` : 'ok'})`
+              : isChecking
+              ? 'Connecting to backend...'
+              : 'Server Offline'
+          }
         >
-          <span className="status-dot" />
-          <span className="desktop-only-inline">{isConnected ? 'Online' : isChecking ? 'Connecting' : 'Offline'}</span>
+          <span className="status-dot" aria-hidden="true" />
+          <span className="status-label desktop-only-inline">
+            {isConnected ? 'Online' : isChecking ? 'Connecting' : 'Offline'}
+          </span>
         </div>
 
-        {/* Theme Switcher Toggle (1:1 with old HTML UI) */}
         <ThemeToggleButton id="btn-theme-switch-top" />
 
-        {/* Optional page specific header actions */}
         {children}
       </div>
     </header>

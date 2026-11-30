@@ -1,6 +1,5 @@
 /* ==========================================================================
    VCE Pali — Global Master Stylesheet (React SPA)
-   Unified Design System & Institutional Financial Workstation
    ========================================================================== */
 
 @import './reset.css';
@@ -12,11 +11,11 @@
 @import './print.css';
 @import './login.css';
 
-/* Modern SPA Transitions & Utility Tweaks */
 html, body {
   background-color: var(--bg-canvas);
-  color: var(--text-main);
-  font-family: var(--font-display);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
   margin: 0;
   padding: 0;
   min-height: 100vh;
@@ -30,34 +29,34 @@ html, body {
   flex-direction: column;
 }
 
+/* Keyboard Skip-to-Content Link */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 2000;
+  padding: 10px 16px;
+  background-color: var(--accent-solid);
+  color: var(--text-on-accent);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  font-weight: 600;
+  transition: top var(--duration-instant) var(--ease-standard);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Route Entrance Container */
+.route-view {
+  animation: routeEnter var(--duration-fast) var(--ease-enter) both;
+}
+
 /* React Router active link styling */
 .nav-item.active {
-  background: var(--bg-surface-active);
-  color: var(--text-main);
-  border-left: 3px solid var(--accent);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border-left: 3px solid var(--accent-solid);
   font-weight: 600;
-}
-
-.mobile-nav-item.active {
-  color: var(--accent);
-}
-
-.mobile-nav-item.active svg {
-  stroke: var(--accent);
-}
-
-/* Smooth fade-in for route view changes */
-.page-fade-in {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }

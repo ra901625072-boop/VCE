@@ -7,11 +7,31 @@
 
 /* On screen: hide print-only elements */
 .print-only-header,
-.print-only-signatures {
+.print-only-signatures,
+.token-receipt-print-only {
   display: none !important;
 }
 
 @media print {
+  .token-receipt-print-only {
+    display: block !important;
+    padding: 16px;
+    border: 1px solid #0f172a;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  body.printing-token-receipt .app-container,
+  body.printing-token-receipt .modal-backdrop {
+    display: none !important;
+  }
+
+  body.printing-token-receipt .token-receipt-print-only {
+    position: static !important;
+    width: 100% !important;
+    max-width: 520px !important;
+    margin: 0 auto !important;
+  }
   /* -------------------------------------------------------------------------
      1. Total Override of Dark Mode & Color System
      ------------------------------------------------------------------------- */

@@ -12,48 +12,62 @@ export interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  title = 'No Records Found',
+  title = 'No records found',
   gujaratiTitle,
-  description = 'There are no entries recorded yet for this view.',
-  icon = <Inbox size={38} strokeWidth={1.5} />,
+  description = 'There are no entries recorded for the selected filters.',
+  icon = <Inbox size={26} strokeWidth={1.75} />,
   actionText,
   onAction,
 }) => {
   return (
     <div
+      role="status"
       style={{
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '3rem 1.5rem',
+        padding: '40px 24px',
         textAlign: 'center',
         color: 'var(--text-muted)',
       }}
     >
       <div
+        aria-hidden="true"
         style={{
-          width: '64px',
-          height: '64px',
-          borderRadius: '50%',
-          backgroundColor: 'var(--bg-surface-elevated)',
+          width: '48px',
+          height: '48px',
+          borderRadius: 'var(--radius-full)',
+          backgroundColor: 'var(--bg-elevated)',
           border: '1px solid var(--border-subtle)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          marginBottom: '1rem',
-          color: 'var(--text-dim)',
+          marginBottom: '12px',
+          color: 'var(--text-subtle)',
         }}
       >
         {icon}
       </div>
 
-      <h4 style={{ margin: '0 0 0.25rem', fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-        {title} {gujaratiTitle && <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>({gujaratiTitle})</span>}
+      <h4
+        style={{
+          margin: '0 0 4px',
+          fontSize: 'var(--text-h3)',
+          fontWeight: 600,
+          color: 'var(--text-primary)',
+        }}
+      >
+        {title}{' '}
+        {gujaratiTitle && (
+          <span className="font-gujarati" style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
+            ({gujaratiTitle})
+          </span>
+        )}
       </h4>
 
       {description && (
-        <p style={{ margin: '0 0 1.25rem', fontSize: '0.825rem', color: 'var(--text-dim)', maxWidth: '360px' }}>
+        <p style={{ margin: '0 0 16px', fontSize: 'var(--text-small)', color: 'var(--text-muted)', maxWidth: '42ch' }}>
           {description}
         </p>
       )}
