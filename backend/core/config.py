@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     CURRENCY_SYMBOL: str = "₹"
     DEFAULT_OPERATOR_ID: str = "akrajput2005"
     DEFAULT_OPERATOR_PASS: str = ""
-    BACKEND_URL: str = "https://vce-pali-backend.onrender.com"
+    BACKEND_URL: str = "https://vce-pali-api-production.up.railway.app"
     FRONTEND_URL: str = "https://vce-xi.vercel.app"
     SERVE_FRONTEND: bool = False
 

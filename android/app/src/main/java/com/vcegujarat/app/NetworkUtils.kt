@@ -13,9 +13,9 @@ object NetworkUtils {
     private const val PREFS_NAME = "vce_settings"
     private const val KEY_SERVER_URL = "server_url"
 
-    // Permanent Cloud Production URLs (Vercel Frontend + Render Backend)
+    // Permanent Cloud Production URLs (Vercel Frontend + Railway Backend)
     const val DEFAULT_SERVER_URL = "https://vce-xi.vercel.app"
-    const val DEFAULT_BACKEND_URL = "https://vce-pali-backend.onrender.com"
+    const val DEFAULT_BACKEND_URL = "https://vce-pali-api-production.up.railway.app"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
