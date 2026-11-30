@@ -120,7 +120,11 @@
   #report-custom-date-box,
   #custom-range-inputs,
   #btn-generate-report,
-  #dynamic-page-modal {
+  #dynamic-page-modal,
+  .ai-fab-trigger,
+  .ai-fab-badge,
+  .ai-fab-sheet,
+  .ai-fab-backdrop {
     display: none !important;
   }
 

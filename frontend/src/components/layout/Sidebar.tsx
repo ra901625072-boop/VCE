@@ -9,6 +9,7 @@ import {
   BarChart3,
   Settings,
   Smartphone,
+  Sparkles,
   Plus,
   LogOut,
 } from 'lucide-react';
@@ -111,12 +112,23 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenQuickEntry }) => {
             <span className="nav-kbd-hint">G S</span>
           </NavLink>
 
+          <div className="nav-section-title" style={{ marginTop: '8px' }}>
+            AI Assistant
+          </div>
+          <NavLink to="/ai-chat" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`} title="AI Chat & Copilot (AI સહાયક)">
+            <div className="nav-item-content">
+              <Sparkles size={17} />
+              <span>AI Chat &amp; Copilot</span>
+            </div>
+            <span className="nav-kbd-hint">G I</span>
+          </NavLink>
+
           {!isNative && (
             <a
               href="/download/apk"
               className="nav-item apk-download-option"
               download="VCE_Pali.apk"
-              title="Download Android App (APK v1.1.0)"
+              title="Download Android App (APK v2.0.0)"
             >
               <div className="nav-item-content">
                 <Smartphone size={17} />
@@ -133,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenQuickEntry }) => {
                   borderRadius: 'var(--radius-xs)',
                 }}
               >
-                v1.1
+                v2.0
               </span>
             </a>
           )}

@@ -267,3 +267,227 @@ export interface ReportData {
   columns?: string[];
   rows: ReportRow[];
 }
+
+// ---------------------------------------------------------------------------
+// VCE Smart Copilot (Multimodal AI Transaction & Query Assistant)
+// ---------------------------------------------------------------------------
+
+export interface AIWarning {
+  code: string;
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  field?: string | null;
+  existing_id?: number | null;
+}
+
+export interface AICitizenCandidate {
+  id: number;
+  name: string;
+  phone?: string | null;
+  village?: string;
+  khata_no?: string;
+  ration_card_no?: string;
+  total_pending: number; // paise
+  score: number;
+}
+
+export interface AICitizenMatch {
+  match_type: 'existing' | 'new' | 'walk_in';
+  person_id?: number | null;
+  existing_citizen?: AICitizenCandidate | null;
+  proposed_citizen?: {
+    name: string;
+    phone?: string | null;
+    village?: string;
+    aadhaar_last4?: string;
+    khata_no?: string;
+    ration_card_no?: string;
+    citizen_type?: string;
+    notes?: string;
+  } | null;
+  candidates: AICitizenCandidate[];
+}
+
+export interface AIServiceMatch {
+  service_id?: string | null;
+  name: string;
+  name_gu?: string;
+  category: string;
+  portal: string;
+  standard_fee: number; // paise
+  portal_cost: number; // paise
+  panchayat_share: number; // paise
+  vce_commission: number; // paise
+}
+
+export interface AIPaymentSplit {
+  total_amount: number; // paise
+  received_amount: number; // paise
+  udhar_amount: number; // paise
+  payment_method: string;
+  transaction_reference?: string | null;
+  payment_date?: string | null;
+  payment_time?: string | null;
+  notes?: string | null;
+}
+
+export interface AIWorkDraft {
+  title: string;
+  description?: string | null;
+  category: string;
+  service_category: string;
+  service_name: string;
+  portal_name: string;
+  agreed_amount: number; // paise
+  portal_cost: number; // paise
+  panchayat_share: number; // paise
+  vce_commission: number; // paise
+  status: string;
+  priority: string;
+  start_date?: string | null;
+  ack_no?: string;
+  token_no?: string;
+  notes?: string | null;
+}
+
+export interface AIExpenseDraft {
+  title: string;
+  category_id?: number | null;
+  category_name?: string | null;
+  amount: number; // paise
+  payment_method: string;
+  expense_date: string;
+  expense_time: string;
+  vendor?: string | null;
+  receipt_ref?: string | null;
+  work_id?: number | null;
+  notes?: string | null;
+}
+
+export interface AIWalletTopupDraft {
+  wallet_id?: number | null;
+  portal_name: string;
+  amount: number; // paise
+  payment_method: string;
+  reference_no?: string | null;
+  transaction_date?: string | null;
+  notes?: string | null;
+}
+
+export interface AIDeptOrderDraft {
+  order_id?: number | null;
+  dept_name: string;
+  scheme_name: string;
+  order_ref?: string | null;
+  target_units: number;
+  completed_units: number;
+  unit_rate: number; // paise
+  amount_received?: number; // paise
+  tds_deducted: number; // paise
+  disallowed_amount: number; // paise
+  claim_status: string;
+  order_date?: string | null;
+  disbursement_date?: string | null;
+  notes?: string | null;
+}
+
+export interface AIRemittanceDraft {
+  amount: number; // paise
+  payment_method: string;
+  remittance_date: string;
+  talati_receipt_no: string;
+  period_from?: string | null;
+  period_to?: string | null;
+  notes?: string | null;
+}
+
+export type AIActionType =
+  | 'create_person'
+  | 'create_work_and_payment'
+  | 'create_work'
+  | 'create_payment'
+  | 'create_expense'
+  | 'wallet_topup'
+  | 'create_dept_order'
+  | 'update_dept_order'
+  | 'create_remittance';
+
+export interface AIProposedAction {
+  action_id: string;
+  action_type: AIActionType;
+  label: string;
+  confirmed: boolean;
+  confidence: number;
+  display_rupees?: string | null;
+  reasoning?: string | null;
+  citizen_match?: AICitizenMatch | null;
+  service_match?: AIServiceMatch | null;
+  work_draft?: AIWorkDraft | null;
+  payment_split?: AIPaymentSplit | null;
+  work_id?: number | null;
+  expense_draft?: AIExpenseDraft | null;
+  wallet_topup_draft?: AIWalletTopupDraft | null;
+  dept_order_draft?: AIDeptOrderDraft | null;
+  remittance_draft?: AIRemittanceDraft | null;
+  missing_fields: string[];
+  warnings: AIWarning[];
+}
+
+export interface AIEntityReference {
+  entity_type: 'citizen' | 'work' | 'payment' | 'expense' | 'wallet' | 'dept_order' | 'remittance' | 'rojmel';
+  id?: number | null;
+  label: string;
+  route: string;
+  subtitle?: string | null;
+  amount_formatted?: string | null;
+}
+
+export interface AIQueryResult {
+  answer: string;
+  entities: AIEntityReference[];
+  highlights: Record<string, string>;
+  tools_used: string[];
+}
+
+export interface AIParseResponse {
+  mode_requested: 'entry' | 'query' | 'auto';
+  mode_resolved: 'entry' | 'query';
+  intent?: string | null;
+  confidence: number;
+  summary: string;
+  extracted_text?: string | null;
+  actions: AIProposedAction[];
+  query_result?: AIQueryResult | null;
+  warnings: AIWarning[];
+  missing_fields: string[];
+  clarification_questions?: string[];
+  provider: string;
+}
+
+export interface AICommitRequest {
+  confirm_commit: boolean;
+  acknowledge_warnings: boolean;
+  actions: AIProposedAction[];
+}
+
+export interface AICommittedItem {
+  action_id: string;
+  action_type: string;
+  person_id?: number | null;
+  person_created: boolean;
+  work_id?: number | null;
+  token_no?: string | null;
+  payment_id?: number | null;
+  expense_id?: number | null;
+  wallet_id?: number | null;
+  dept_order_id?: number | null;
+  remittance_id?: number | null;
+  message: string;
+}
+
+export interface AICommitResponse {
+  success: boolean;
+  committed_count: number;
+  items: AICommittedItem[];
+  warnings: AIWarning[];
+}

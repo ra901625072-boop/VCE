@@ -433,7 +433,7 @@ export const SettingsPage: React.FC = () => {
                 <h2 className="card-title">Android Mobile App &amp; APK Distribution (મોબાઇલ એપ્લિકેશન)</h2>
               </div>
               <Badge tone="revenue" shape="tag">
-                Latest v1.1.0
+                Latest v2.0.0
               </Badge>
             </div>
             <div className="card-body">
@@ -443,7 +443,7 @@ export const SettingsPage: React.FC = () => {
                     VCE Pali — e-Gram Official Companion
                   </h3>
                   <p style={{ fontSize: 'var(--text-small)', color: 'var(--text-muted)', margin: '0 0 10px', lineHeight: 1.5, maxWidth: '65ch' }}>
-                    Dedicated Android workstation app connecting directly to this backend server. Features Rojmel Daybook, Citizen directory, WhatsApp payment reminders, and printable reports.
+                    Dedicated Android workstation app connecting directly to this cloud server. Features AI Smart Copilot (Camera, PDF &amp; Gujarati Voice), Rojmel Daybook, Citizen directory, WhatsApp payment reminders, native printing, and CSV exports.
                   </p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: 'var(--text-caption)', color: 'var(--text-secondary)' }}>
                     <span>
@@ -451,7 +451,7 @@ export const SettingsPage: React.FC = () => {
                     </span>
                     <span>•</span>
                     <span>
-                      <strong>APK Size:</strong> 15.3 MB
+                      <strong>APK Size:</strong> 14.53 MB
                     </span>
                     <span>•</span>
                     <span>

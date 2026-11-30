@@ -144,7 +144,7 @@ export const LoginPage: React.FC = () => {
               href="/download/apk"
               className="btn btn-secondary btn-sm apk-download-option"
               download="VCE_Pali.apk"
-              title="Download VCE Pali Android APK (v1.1.0)"
+              title="Download VCE Pali Android APK (v2.0.0)"
             >
               <Download size={14} style={{ color: 'var(--revenue-text)' }} />
               <span>Android App</span>
@@ -158,7 +158,7 @@ export const LoginPage: React.FC = () => {
                   border: '1px solid var(--revenue-border)',
                 }}
               >
-                v1.1
+                v2.0
               </span>
             </a>
           )}
@@ -402,7 +402,7 @@ export const LoginPage: React.FC = () => {
                       <div style={{ fontSize: 'var(--text-small)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         Android Mobile Workstation
                       </div>
-                      <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)' }}>Direct APK v1.1.0 (15.3 MB)</div>
+                      <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-muted)' }}>Direct APK v2.0.0 (14.53 MB)</div>
                     </div>
                   </div>
                   <a href="/download/apk" download="VCE_Pali.apk" className="btn btn-primary btn-sm">

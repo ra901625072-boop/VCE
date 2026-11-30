@@ -21,7 +21,8 @@ from backend.api import (
     search,
     reports,
     settings as app_settings,
-    vce
+    vce,
+    ai
 )
 
 
@@ -70,6 +71,7 @@ app.include_router(search.router, prefix=api_prefix, dependencies=auth_deps)
 app.include_router(reports.router, prefix=api_prefix, dependencies=auth_deps)
 app.include_router(app_settings.router, prefix=api_prefix, dependencies=auth_deps)
 app.include_router(vce.router, prefix=api_prefix, dependencies=auth_deps)
+app.include_router(ai.router, prefix=api_prefix, dependencies=auth_deps)
 
 
 # Health Check (Used by Railway and frontend connectivity tester)
@@ -144,7 +146,7 @@ async def get_apk_info():
     return {
         "available": True,
         "filename": "VCE_Pali.apk",
-        "version": "1.1.0",
+        "version": "2.0.0",
         "size_bytes": stat.st_size,
         "size_formatted": f"{size_mb} MB",
         "last_modified": mod_time,

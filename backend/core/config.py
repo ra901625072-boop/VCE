@@ -47,6 +47,15 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "https://vce-xi.vercel.app"
     SERVE_FRONTEND: bool = False
 
+    # AI Smart Copilot Configuration
+    AI_PROVIDER: str = "gemini"  # gemini | openai_compatible | mock
+    GEMINI_API_KEY: Optional[str] = None
+    AI_MODEL: str = "gemini-3.8-flash"
+    OPENAI_API_KEY: Optional[str] = None
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    AI_MAX_IMAGE_BYTES: int = 10 * 1024 * 1024
+    AI_REQUEST_TIMEOUT_SECONDS: int = 45
+
     def security_audit(self) -> Dict[str, Any]:
         """Evaluates production security readiness without exposing secret values."""
         blockers: List[str] = []

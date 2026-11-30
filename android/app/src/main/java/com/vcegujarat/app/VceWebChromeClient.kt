@@ -4,6 +4,7 @@ import android.app.Activity
 import android.net.Uri
 import android.view.View
 import android.webkit.JsResult
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -13,7 +14,8 @@ import androidx.appcompat.app.AlertDialog
 class VceWebChromeClient(
     private val activity: Activity,
     private val progressBar: ProgressBar,
-    private val onFileChooser: (ValueCallback<Array<Uri>>?, WebChromeClient.FileChooserParams?) -> Boolean
+    private val onFileChooser: (ValueCallback<Array<Uri>>?, FileChooserParams?) -> Boolean,
+    private val onWebPermissionRequest: (PermissionRequest) -> Unit
 ) : WebChromeClient() {
 
     override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -32,6 +34,13 @@ class VceWebChromeClient(
         fileChooserParams: FileChooserParams?
     ): Boolean {
         return onFileChooser(filePathCallback, fileChooserParams)
+    }
+
+    override fun onPermissionRequest(request: PermissionRequest?) {
+        request ?: return
+        activity.runOnUiThread {
+            onWebPermissionRequest(request)
+        }
     }
 
     override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {

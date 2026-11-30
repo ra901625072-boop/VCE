@@ -14,6 +14,7 @@ import { DailyRojmelPage } from './pages/DailyRojmelPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AIChatPage } from './pages/AIChatPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -56,6 +57,7 @@ export const App: React.FC = () => {
                 <Route path="/pages/reports.html" element={<Navigate to="/reports" replace />} />
                 <Route path="/pages/settings" element={<Navigate to="/settings" replace />} />
                 <Route path="/pages/settings.html" element={<Navigate to="/settings" replace />} />
+                <Route path="/pages/ai-chat" element={<Navigate to="/ai-chat" replace />} />
                 <Route path="/index.html" element={<Navigate to="/dashboard" replace />} />
 
                 {/* Protected Routes */}
@@ -69,6 +71,7 @@ export const App: React.FC = () => {
                   <Route path="transactions" element={<TransactionsPage />} />
                   <Route path="reports" element={<ReportsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
+                  <Route path="ai-chat" element={<AIChatPage />} />
                   <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Route>
               </Routes>

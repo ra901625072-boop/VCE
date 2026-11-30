@@ -14,6 +14,7 @@ import {
   Sun,
   Moon,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { Modal } from './Modal';
 import { peopleApi, workApi, formatINR } from '../../api/client';
@@ -23,6 +24,7 @@ interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenQuickEntry: () => void;
+  onOpenAICopilot?: () => void;
 }
 
 interface CommandItem {
@@ -35,7 +37,7 @@ interface CommandItem {
   run: () => void;
 }
 
-export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onOpenQuickEntry }) => {
+export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, onOpenQuickEntry, onOpenAICopilot }) => {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const navigate = useNavigate();
@@ -66,6 +68,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose,
     const q = query.trim().toLowerCase();
 
     const actions: CommandItem[] = [
+      ...(onOpenAICopilot
+        ? [
+            {
+              id: 'act-ai-copilot',
+              group: 'Actions' as const,
+              label: 'Toggle Floating AI Chat & Copilot',
+              shortcut: 'Ctrl+Shift+A',
+              icon: <Sparkles size={15} />,
+              run: () => {
+                onClose();
+                onOpenAICopilot();
+              },
+            },
+          ]
+        : []),
       {
         id: 'act-quick-entry',
         group: 'Actions',
@@ -107,6 +124,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose,
       { id: 'nav-tx', group: 'Navigate', label: 'Transactions Journal', meta: 'Receipts & expenses', shortcut: 'G T', icon: <Receipt size={15} />, run: () => { navigate('/transactions'); onClose(); } },
       { id: 'nav-rep', group: 'Navigate', label: 'Reports & Audit', meta: 'CSV & Print PDF', shortcut: 'G A', icon: <BarChart3 size={15} />, run: () => { navigate('/reports'); onClose(); } },
       { id: 'nav-set', group: 'Navigate', label: 'Center Settings', meta: 'Profile, wallets, categories', shortcut: 'G S', icon: <Settings size={15} />, run: () => { navigate('/settings'); onClose(); } },
+      { id: 'nav-ai-chat', group: 'Navigate', label: 'AI Chat & Copilot', meta: 'Discuss ledger & smart entries', shortcut: 'G I', icon: <Sparkles size={15} />, run: () => { navigate('/ai-chat'); onClose(); } },
     ];
 
     const citizenMatches: CommandItem[] = q

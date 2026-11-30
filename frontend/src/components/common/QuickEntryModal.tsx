@@ -3,10 +3,11 @@ import { Modal } from './Modal';
 import { Button } from './Button';
 import { Tabs } from './Tabs';
 import { Combobox } from './FormControls';
-import { FileText, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { FileText, ArrowDownLeft, ArrowUpRight, Sparkles } from 'lucide-react';
 import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
 import { vceApi, peopleApi, workApi, paymentsApi, expensesApi, rupeesToPaise, formatINR } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
+import { AISmartCopilotPanel } from '../ai/AISmartCopilotPanel';
 
 interface QuickEntryModalProps {
   isOpen: boolean;
@@ -15,7 +16,7 @@ interface QuickEntryModalProps {
 }
 
 export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({ isOpen, onClose, initialService }) => {
-  const [tab, setTab] = useState<'app' | 'payment' | 'expense'>('app');
+  const [tab, setTab] = useState<'app' | 'payment' | 'expense' | 'ai'>('app');
   const toast = useToast();
   const queryClient = useQueryClient();
 
@@ -201,7 +202,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({ isOpen, onClos
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Quick Ledger Entry" subtitle="Fast counter entry for tokens, receipts, or expenses" size="md">
+    <Modal isOpen={isOpen} onClose={onClose} title="Quick Ledger Entry" subtitle="Fast counter entry for tokens, receipts, expenses, or AI Smart Entry" size={tab === 'ai' ? 'xl' : 'md'}>
       <Tabs
         ariaLabel="Quick entry type"
         value={tab}
@@ -211,9 +212,15 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({ isOpen, onClos
           { value: 'app', label: 'New Token', icon: <FileText size={14} /> },
           { value: 'payment', label: 'Receive Fee', icon: <ArrowDownLeft size={14} /> },
           { value: 'expense', label: 'Expense', icon: <ArrowUpRight size={14} /> },
+          { value: 'ai', label: 'AI Smart Entry', icon: <Sparkles size={14} /> },
         ]}
       />
 
+      {tab === 'ai' ? (
+        <div style={{ marginTop: '16px' }}>
+          <AISmartCopilotPanel onClose={onClose} compact />
+        </div>
+      ) : (
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px' }}>
         {tab === 'app' && (
           <>
@@ -326,6 +333,7 @@ export const QuickEntryModal: React.FC<QuickEntryModalProps> = ({ isOpen, onClos
           </Button>
         </div>
       </form>
+      )}
     </Modal>
   );
 };

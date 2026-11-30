@@ -34,6 +34,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (meta) {
       meta.setAttribute('content', theme === 'dark' ? '#0B0B0D' : '#F6F6F7');
     }
+    try {
+      (window as any).AndroidBridge?.setSystemTheme?.(theme === 'dark');
+    } catch {
+      // Ignore outside native WebView
+    }
   }, [theme]);
 
   useEffect(() => {

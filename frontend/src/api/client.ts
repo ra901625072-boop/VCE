@@ -3,6 +3,10 @@
  */
 
 import {
+  AICommitRequest,
+  AICommitResponse,
+  AIParseResponse,
+  AIQueryResult,
   AuthSession,
   Citizen,
   DashboardData,
@@ -289,4 +293,57 @@ export const settingsApi = {
   getPaymentMethods: () => api.get<any[]>('/settings/payment-methods'),
   createPaymentMethod: (data: { name: string }) => api.post<any>('/settings/payment-methods', data),
   deletePaymentMethod: (id: number) => api.delete<any>(`/settings/payment-methods/${id}`),
+};
+
+export const aiApi = {
+  getStatus: () => api.get<{ provider: string; model: string; multimodal_enabled: boolean }>('/ai/status'),
+  parseInput: async (formData: FormData): Promise<AIParseResponse> => {
+    const url = buildUrl('/ai/parse-input');
+    const token = getAuthToken();
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({ detail: response.statusText }));
+      const msg =
+        typeof errData.detail === 'string'
+          ? errData.detail
+          : errData.detail?.message || `Request failed (${response.status})`;
+      throw new Error(msg);
+    }
+    return response.json();
+  },
+  commit: async (payload: AICommitRequest): Promise<AICommitResponse> => {
+    const url = buildUrl('/ai/commit');
+    const token = getAuthToken();
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({ detail: response.statusText }));
+      const msg =
+        typeof errData.detail === 'string'
+          ? errData.detail
+          : errData.detail?.message || `Commit failed (${response.status})`;
+      throw new Error(msg);
+    }
+    return response.json();
+  },
+  ask: (question: string, date_context?: string) =>
+    api.post<AIQueryResult>('/ai/ask', { question, date_context }),
 };

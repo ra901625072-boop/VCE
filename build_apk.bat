@@ -18,6 +18,9 @@ if not exist "%~dp0apk" (
 if not exist "%~dp0frontend\apk" (
     mkdir "%~dp0frontend\apk"
 )
+if not exist "%~dp0frontend\public\apk" (
+    mkdir "%~dp0frontend\public\apk"
+)
 
 echo.
 echo ======================================================================
@@ -38,16 +41,19 @@ if %ERRORLEVEL% neq 0 (
 set "SRC_APK=%~dp0android\app\build\outputs\apk\debug\app-debug.apk"
 set "DEST_APK=%~dp0apk\VCE_Pali.apk"
 set "FRONTEND_APK=%~dp0frontend\apk\VCE_Pali.apk"
+set "FRONTEND_PUBLIC_APK=%~dp0frontend\public\apk\VCE_Pali.apk"
 
 if exist "%SRC_APK%" (
     copy /y "%SRC_APK%" "%DEST_APK%" >nul
     copy /y "%SRC_APK%" "%FRONTEND_APK%" >nul
+    copy /y "%SRC_APK%" "%FRONTEND_PUBLIC_APK%" >nul
     echo.
     echo ======================================================================
     echo   [SUCCESS] APK Generated Successfully!
     echo ======================================================================
     echo   Distribution Location : %DEST_APK%
     echo   Website Static APK    : %FRONTEND_APK%
+    echo   Vercel Public APK     : %FRONTEND_PUBLIC_APK%
     
     :: Print File Details
     for %%F in ("%DEST_APK%") do (

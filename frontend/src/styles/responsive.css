@@ -19,6 +19,14 @@
   display: none !important;
 }
 
+.mobile-only-inline {
+  display: none !important;
+}
+
+.mobile-only-flex {
+  display: none !important;
+}
+
 .hide-on-desktop {
   display: none !important;
 }
@@ -713,6 +721,95 @@
   .gov-mandate-banner-sub {
     font-size: 0.75rem !important;
     line-height: 1.35 !important;
+  }
+
+  /* VCE AI FAB & Full-Height Bottom Sheet on Mobile & Android */
+  .ai-fab-trigger {
+    bottom: calc(var(--bottom-bar-height) + var(--safe-area-bottom) + 16px);
+    right: 16px;
+    width: 52px;
+    height: 52px;
+    z-index: 48;
+  }
+
+  .ai-fab-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: var(--bg-backdrop);
+    z-index: 54;
+    animation: backdropFadeIn var(--duration-fast) var(--ease-standard) both;
+  }
+
+  .ai-fab-sheet {
+    top: max(8px, var(--safe-area-top));
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    border-radius: 18px 18px 0 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    z-index: 55;
+    animation: slideUpBottom 0.22s var(--ease-snappy) both;
+  }
+
+  .ai-fab-sheet::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+    margin: 8px auto 2px;
+    flex-shrink: 0;
+  }
+
+  .ai-fab-sheet .ai-chat-composer {
+    padding-bottom: max(10px, var(--safe-area-bottom));
+  }
+
+  .ai-chat-page {
+    height: calc(100dvh - var(--mobile-topbar-height) - var(--bottom-bar-height) - var(--safe-area-bottom) - 1.75rem);
+    min-height: 360px;
+  }
+
+  .ai-chat-page-banner {
+    padding: 8px 12px;
+  }
+
+  .ai-chat-page-sub,
+  .ai-chat-page-pill {
+    display: none !important;
+  }
+
+  .ai-chat-composer-toolbar .btn-sm {
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: var(--text-caption);
+  }
+
+  .ai-chat-lang-pill {
+    min-height: 34px;
+    padding: 4px 10px;
+  }
+
+  /* When Android soft keyboard opens with adjustResize, keep sticky chat composer visible above keyboard */
+  .vce-keyboard-open .mobile-bottom-nav,
+  .vce-keyboard-open .ai-fab-trigger {
+    display: none !important;
+  }
+
+  .vce-keyboard-open .main-wrapper {
+    padding-bottom: 0.5rem !important;
+  }
+
+  .vce-keyboard-open .ai-chat-page {
+    height: calc(100dvh - var(--mobile-topbar-height) - 1.25rem);
+    min-height: 220px;
   }
 }
 

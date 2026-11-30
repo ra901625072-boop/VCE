@@ -10,6 +10,7 @@ import {
   BarChart3,
   Settings,
   Smartphone,
+  Sparkles,
   LogOut,
   Clock,
 } from 'lucide-react';
@@ -55,6 +56,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose }) =
     { to: '/transactions', label: 'Transactions Journal', icon: <Receipt size={18} strokeWidth={1.75} /> },
     { to: '/reports', label: 'Reports & Audit (રિપોર્ટ્સ)', icon: <BarChart3 size={18} strokeWidth={1.75} /> },
     { to: '/settings', label: 'Center Settings (સેટિંગ્સ)', icon: <Settings size={18} strokeWidth={1.75} /> },
+    { to: '/ai-chat', label: 'AI Chat & Copilot (AI સહાયક)', icon: <Sparkles size={18} strokeWidth={1.75} /> },
   ];
 
   return (
