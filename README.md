@@ -128,16 +128,18 @@ python scripts/seed_database.py
 
 ---
 
-## 🌐 Cloud Hosting (Zero-Config Vercel + Render)
+## 🌐 Cloud Hosting (Vercel + Railway + MongoDB Atlas M0)
 
-The project includes ready-to-deploy **Infrastructure-as-Code** configurations:
+The project is configured for cloud deployment across free-tier services:
 
-| Component | Platform | Configuration File | Description |
+| Component | Platform | Configuration | Description |
 | :--- | :--- | :--- | :--- |
-| **Frontend** | **Vercel** | [`vercel.json`](file:///d:/VCE/vercel.json) | Static edge hosting with zero-CORS proxy rewrites to Render |
-| **Backend** | **Render** | [`render.yaml`](file:///d:/VCE/render.yaml) | Automated Python Web Service with auto-migrations and SSL |
+| **Frontend & APK** | **Vercel** | [`vercel.json`](file:///d:/Projects/Personal%20project/VCE/vercel.json) | Static SPA hosting with edge proxy rewrites to Railway |
+| **Backend API** | **Railway** | Service `vce-pali-api` | FastAPI + Uvicorn (Railpack, Singapore `asia-southeast1-eqsg3a`, App-Sleeping enabled) |
+| **Database** | **MongoDB Atlas M0** | External Cluster | Managed 3-node replica set with `$jsonSchema` validators & daily `mongodump` backups |
 
-1. **Deploy Backend on Render**: Connect your repo in Render and choose **Blueprint** (`render.yaml`). Render configures the Python web service, generates secret keys, and starts Uvicorn.
-2. **Deploy Frontend on Vercel**: Import your repo in Vercel. Vercel automatically detects `outputDirectory: "frontend"` from `vercel.json`. Zero manual configuration needed!
-3. **Full Step-by-Step Guide**: Read [`docs/DEPLOYMENT.md`](file:///d:/VCE/docs/DEPLOYMENT.md).
+1. **Database on MongoDB Atlas M0**: Set `MONGODB_URI`, `DB_BACKEND=mongodb`, `SECRET_KEY`, and run `init_mongo()` once to create collections, validators, and indexes.
+2. **Backend on Railway**: Service `vce-pali-api` deploys automatically from GitHub `main` using `uvicorn backend.main:app --host 0.0.0.0 --port $PORT` and healthcheck `/api/health`.
+3. **Frontend on Vercel**: Vercel builds `frontend/dist` and proxies `/api/*` to Railway (`https://vce-pali-api-production.up.railway.app`).
+4. **Full Step-by-Step Guide**: Read [`docs/DEPLOYMENT.md`](file:///d:/Projects/Personal%20project/VCE/docs/DEPLOYMENT.md).
 

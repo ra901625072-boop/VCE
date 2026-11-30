@@ -72,7 +72,7 @@ app.include_router(app_settings.router, prefix=api_prefix, dependencies=auth_dep
 app.include_router(vce.router, prefix=api_prefix, dependencies=auth_deps)
 
 
-# Health Check (Used by Render blueprint and frontend connectivity tester)
+# Health Check (Used by Railway and frontend connectivity tester)
 @app.get("/api/health", tags=["Health"])
 def health_check():
     db_status = ping_database()
